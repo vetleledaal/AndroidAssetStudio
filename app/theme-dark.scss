@@ -3,6 +3,8 @@
  * Fully compliant with Material Design dark surfaces and existing Blue-Grey branding
  */
 
+@use 'variables' as *;
+
 // Toggle button in header
 .page-header-links {
   display: flex !important;

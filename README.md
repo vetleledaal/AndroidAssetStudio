@@ -15,10 +15,10 @@ Currently available asset generators are for:
 
 ## Building the tool
 
-To build, ensure you have `node` and `npm` installed, and run:
+To build, ensure you have Node.js 26 or newer and pnpm installed, and run:
 
-    $ npm install
+    $ pnpm install
 
 Once dependencies are installed, run it:
 
-    $ npm start
+    $ pnpm dev

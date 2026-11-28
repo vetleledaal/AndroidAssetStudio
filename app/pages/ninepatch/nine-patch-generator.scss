@@ -1,3 +1,7 @@
+@use '../../lib/material-colors' as *;
+@use '../../lib/material-shadows' as *;
+@use '../../variables' as *;
+
 body.page-nine-patch-generator {
   // inputs
   .inputs-panel {

@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Android Asset Studio</title>
+    <link rel="stylesheet" href="./app.entry.scss" />
+    <script>
+      (() => {
+        let theme = null;
+        try { theme = localStorage.getItem('assetStudioTheme'); } catch {}
+        const dark = theme === 'dark' ||
+            (theme !== 'light' && window.matchMedia &&
+             window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      })();
+    </script>
+    <link href="./favicon.ico" rel="icon" />
+    <script type="module" src="./app.entry.jsx"></script>
+  </head>
+  <body class="page-home">
+    <div class="home-header">
+      <div class="home-header-theme-toggle-wrap">
+        <button type="button" class="icon-button theme-dark page-header-theme-toggle" title="Switch to dark theme" aria-label="Toggle dark mode">
+          <i class="material-icons">brightness_4</i>
+        </button>
+      </div>
+      <div class="inner">
+        <h1>Android Asset Studio</h1>
+        <p class="subtitle">A collection of tools to easily generate assets such as launcher icons for your Android app.</p>
+      </div>
+    </div>
+    <div class="home-generator-list">
+      <div class="inner">
+        <a href="./icons-launcher.html" class="home-generator-card">
+          <div class="generator-image"><img src="./res/generator-thumbs/icons-launcher.svg" alt="" /></div>
+          <div class="generator-title">Launcher icon generator</div>
+          <div class="generator-description">Generate launcher and store listing icons for your app.</div>
+        </a>
+        <a href="./icons-app-shortcut.html" class="home-generator-card">
+          <div class="generator-image"><img src="./res/generator-thumbs/icons-app-shortcut.svg" alt="" /></div>
+          <div class="generator-title">App shortcut icon generator</div>
+          <div class="generator-description">Generate app launcher shortcut icons (Android 7.1+).</div>
+        </a>
+        <a href="https://shapeshifter.design/" class="home-generator-card is-external">
+          <div class="generator-image"><img src="./res/generator-thumbs/icon-animator.svg" alt="" /></div>
+          <div class="generator-title">Shape Shifter</div>
+          <div class="generator-description">Create vector drawables and vector icon animations.</div>
+        </a>
+        <a href="./icons-notification.html" class="home-generator-card">
+          <div class="generator-image"><img src="./res/generator-thumbs/icons-notification.svg" alt="" /></div>
+          <div class="generator-title">Notification icon generator</div>
+          <div class="generator-description">Generate notification icons for your app. These show up in the system status bar and notification shade.</div>
+        </a>
+        <a href="./nine-patches.html" class="home-generator-card">
+          <div class="generator-image"><img src="./res/generator-thumbs/nine-patches.svg" alt="" /></div>
+          <div class="generator-title">Simple nine-patch generator</div>
+          <div class="generator-description">Generate nine-patch (.9.png) assets for your app, normally used for custom UI widgets.</div>
+        </a>
+        <a href="./icons-generic.html" class="home-generator-card">
+          <div class="generator-image"><img src="./res/generator-thumbs/icons-generic.svg" alt="" /></div>
+          <div class="generator-title">Generic icon generator</div>
+          <div class="generator-description">Generate square icons for custom use within your app.</div>
+        </a>
+        <a href="./icons-actionbar.html" class="home-generator-card">
+          <div class="generator-image"><img src="./res/generator-thumbs/icons-actionbar.svg" alt="" /></div>
+          <div class="generator-title">Action bar/tab icon generator</div>
+          <div class="generator-description">Generate icons for the app bar or tab bars.</div>
+        </a>
+      </div>
+    </div>
+    <div class="home-footer">
+      <div class="inner">
+        Created by <a href="https://twitter.com/romannurik">Roman Nurik</a>.
+        <a target="_blank" class="external-link" href="https://github.com/as280093/AndroidAssetStudio">Source on GitHub</a>
+        <button type="button" class="icon-button page-header-theme-toggle" title="Switch to dark theme" aria-label="Toggle dark mode" style="margin-left: 16px; display: inline-flex; vertical-align: middle;">
+          <i class="material-icons">brightness_4</i>
+        </button>
+      </div>
+    </div>
+  </body>
+</html>

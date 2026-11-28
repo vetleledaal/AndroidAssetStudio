@@ -16,6 +16,8 @@
 
 // shadow values taken directly from angular material (as of v1.0.0-rc1)
 
+@use 'sass:map';
+
 $shadow-key-umbra-opacity:      .2;
 $shadow-key-penumbra-opacity:   .14;
 $shadow-ambient-shadow-opacity: .12;
@@ -48,7 +50,7 @@ $material-box-shadows: (
 );
 
 @function material-shadow($z) {
-  $shadow: map-get($material-box-shadows, $z);
+  $shadow: map.get($material-box-shadows, $z);
   @if $shadow {
     @return $shadow;
   } @else {

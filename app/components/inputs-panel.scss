@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+@use '../lib/material-colors' as *;
+@use '../lib/material-icons' as *;
+@use '../lib/material-shadows' as *;
+@use '../variables' as *;
+
 $formFieldPaddingX: 12px;
 $formFieldPaddingY: 4px;
 $formFieldSpacing: 24px;

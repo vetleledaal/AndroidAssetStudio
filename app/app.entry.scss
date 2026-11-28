@@ -14,18 +14,14 @@
  * limitations under the License.
  */
 
-@import 'lib/material-colors';
-@import 'lib/material-shadows';
-@import 'lib/material-icons';
-
-@import 'variables';
-
-@import 'core';
-@import 'typography';
-@import 'misc';
-
-@import 'components/**/*';
-
-@import 'pages/**/*';
-
-@import 'theme-dark';
+@use 'lib/material-icons';
+@use 'core';
+@use 'typography';
+@use 'misc';
+@use 'components/components';
+@use 'components/inputs-panel';
+@use 'components/output-panel';
+@use 'components/page-header';
+@use 'pages/home/home';
+@use 'pages/ninepatch/nine-patch-generator';
+@use 'theme-dark';

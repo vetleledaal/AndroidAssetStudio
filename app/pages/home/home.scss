@@ -1,3 +1,9 @@
+@use 'sass:math';
+@use '../../lib/material-colors' as *;
+@use '../../lib/material-icons' as *;
+@use '../../lib/material-shadows' as *;
+@use '../../variables' as *;
+
 $homeCardWidth: 296px;
 $homeCardGutter: 24px;
 $homeHeaderOverlap: 48px;

@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Action bar/tab icon generator - Android Asset Studio</title>
+    <link rel="stylesheet" href="./app.entry.scss" />
+    <script>
+      (() => {
+        let theme = null;
+        try { theme = localStorage.getItem('assetStudioTheme'); } catch {}
+        const dark = theme === 'dark' ||
+            (theme !== 'light' && window.matchMedia &&
+             window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      })();
+    </script>
+    <link href="./favicon.ico" rel="icon" />
+    <script type="module" src="./app.entry.jsx"></script>
+  </head>
+  <body data-generator="actionbar"><div id="app"></div></body>
+</html>

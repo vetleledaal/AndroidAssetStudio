@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@use 'lib/material-colors' as *;
+
 $huePrimary: 'blue-grey';
 $colorPrimary: material-color($huePrimary, '500');
 $colorPrimary100: material-color($huePrimary, '100');
