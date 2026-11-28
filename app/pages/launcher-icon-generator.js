@@ -127,7 +127,17 @@ export class LauncherIconGenerator extends BaseGenerator {
         })
       ]
     });
-    this.form.onChange(field => this.regenerateDebounced_());
+
+    const pixelArtToggleContainer = document.querySelector('#pixel-art-toggle-container');
+    const pixelArtToggle = document.querySelector('#pixel-art-toggle');
+    if (pixelArtToggleContainer && pixelArtToggle) {
+      pixelArtToggleContainer.hidden = false;
+      pixelArtToggle.addEventListener('change', () => {
+        this.regenerate();
+      });
+    }
+
+    this.form.onChange(() => this.regenerateDebounced_());
   }
 
   regenerate() {
@@ -139,9 +149,13 @@ export class LauncherIconGenerator extends BaseGenerator {
 
     let xxxhdpiCtx = null;
 
+    // shrinking the xxxhdpi render would blur pixel art, so render it at every density
+    const pixelArtToggle = document.querySelector('#pixel-art-toggle');
+    const renderEachDensity = pixelArtToggle?.checked === true;
+
     this.densities.forEach(density => {
       let ctx;
-      if (density == 'xxxhdpi' || density == 'web') {
+      if (density == 'xxxhdpi' || density == 'web' || renderEachDensity) {
         ctx = this.regenerateRawAtDensity_(density);
         if (density == 'xxxhdpi') {
           xxxhdpiCtx = ctx;

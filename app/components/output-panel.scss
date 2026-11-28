@@ -44,6 +44,15 @@
   top: 32px;
 }
 
+#pixel-art-toggle-container {
+  position: absolute;
+  left: 32px;
+  top: 68px;
+}
+
+#pixel-art-toggle-container[hidden] {
+  display: none;
+}
 #download-zip-button {
   position: absolute;
   top: 32px;
