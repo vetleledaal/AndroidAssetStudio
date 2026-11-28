@@ -158,50 +158,12 @@ Analysis.getCenterOfMass = function(ctx, size, minAlpha) {
  *     Worker object and running callback(event.data);
  */
 function runWorkerJs_(js, params, callback) {
-  var URL = window.URL || window.webkitURL || window.mozURL;
-  var Worker = window.Worker;
-
-  if (URL && Worker && hasBlobConstructor_()) {
-    // The Blob constructor, Worker, and window.URL.createObjectURL are all available,
-    // so we can use inline workers.
-    var bb = new Blob([js], {type:'text/javascript'});
-    var worker = new Worker(URL.createObjectURL(bb));
-    worker.onmessage = function(event) {
-      callback(event.data);
-    };
-    worker.postMessage(params);
-    return worker;
-
-  } else {
-    // We can't use inline workers, so run the worker JS on the main thread.
-    (function() {
-      var __DUMMY_OBJECT__ = {};
-      // Proxy to Worker.onmessage
-      var postMessage = function(result) {
-        callback(result);
-      };
-      // Bind the worker to this dummy object. The worker will run
-      // in this scope.
-      eval('var self=__DUMMY_OBJECT__;\n' + js);
-      // Proxy to Worker.postMessage
-      __DUMMY_OBJECT__.onmessage({
-        data: params
-      });
-    })();
-
-    // Return a dummy Worker.
-    return {
-      terminate: function(){}
-    };
-  }
-};
-
-// https://github.com/gildas-lormeau/zip.js/issues/17#issuecomment-8513258
-// thanks Eric!
-function hasBlobConstructor_() {
-  try {
-    return !!new Blob();
-  } catch(e) {
-    return false;
-  }
+  var blobUrl = URL.createObjectURL(new Blob([js], {type: 'text/javascript'}));
+  var worker = new Worker(blobUrl);
+  URL.revokeObjectURL(blobUrl);
+  worker.onmessage = function(event) {
+    callback(event.data);
+  };
+  worker.postMessage(params);
+  return worker;
 }
