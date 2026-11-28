@@ -57,7 +57,7 @@ const NO_SHAPE_EFFECT_OPTIONS = [
 
 export class LauncherIconGenerator extends BaseGenerator {
   get densities() {
-    return new Set(['xxxhdpi' /* must be first */, 'web', 'xxhdpi', 'xhdpi', 'hdpi', 'mdpi']);
+    return new Set(['xxxhdpi' /* must be first */, 'xxhdpi', 'xhdpi', 'hdpi', 'mdpi']);
   }
 
   get gridOverlaySvg() {
@@ -155,7 +155,7 @@ export class LauncherIconGenerator extends BaseGenerator {
 
     this.densities.forEach(density => {
       let ctx;
-      if (density == 'xxxhdpi' || density == 'web' || renderEachDensity) {
+      if (density == 'xxxhdpi' || renderEachDensity) {
         ctx = this.regenerateRawAtDensity_(density);
         if (density == 'xxxhdpi') {
           xxxhdpiCtx = ctx;
@@ -172,9 +172,7 @@ export class LauncherIconGenerator extends BaseGenerator {
       }
 
       this.zipper.add({
-        name: (density == 'web')
-            ? 'web_hi_res_512.png'
-            : `mipmap-${density}/${values.name}.png`,
+        name: `mipmap-${density}/${values.name}.png`,
         canvas: ctx.canvas
       });
 
@@ -186,15 +184,9 @@ export class LauncherIconGenerator extends BaseGenerator {
     let values = this.form.getValues();
     let foreSrcCtx = values.foreground ? values.foreground.ctx : null;
     let mult = studio.Util.getMultBaseMdpi(density);
-    if (density == 'web') {
-      mult = 512 / 48;
-    }
 
     let iconSize = studio.Util.multRound(ICON_SIZE, mult);
     let targetRect = TARGET_RECTS_BY_SHAPE[values.backgroundShape];
-    if (density == 'web') {
-      targetRect = {x: 0, y: 0, w: 48, h: 48};
-    }
 
     let outCtx = studio.Drawing.context(iconSize);
 
@@ -222,13 +214,6 @@ export class LauncherIconGenerator extends BaseGenerator {
           ctx.fillStyle = grad;
         } else {
           ctx.fillStyle = values.backColor.alpha(1).toRgbString();
-        }
-        if (density == 'web') {
-          if (values.backgroundShape == 'none') {
-            ctx.fillStyle = 'white';
-          }
-          ctx.fillRect(0, 0, 48, 48);
-          return;
         }
 
         let targetRect = TARGET_RECTS_BY_SHAPE[values.backgroundShape];
@@ -335,19 +320,9 @@ export class LauncherIconGenerator extends BaseGenerator {
       }
     ];
 
-    if (density == 'web') {
-      if (values.backgroundShape == 'none') {
-        foregroundLayer.effects = [...foregroundLayer.effects, ...finalEffects];
-        finalEffects = [];
-      } else {
-        finalEffects = finalEffects.filter(e => e.effect.match(/fill/));
-      }
-    }
-
     studio.Drawing.drawLayers(outCtx, iconSize, {
       children: [
-        (density == 'web' || values.backgroundShape != 'none')
-            ? backgroundLayer : null,
+        values.backgroundShape != 'none' ? backgroundLayer : null,
         foregroundLayer,
         values.effects == 'score' ? scoreLayer : null,
       ],
