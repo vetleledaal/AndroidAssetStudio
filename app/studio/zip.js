@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import JSZip from 'jszip/lib';
+import {
+  BlobWriter,
+  Data64URIReader,
+  TextReader,
+  ZipWriter,
+} from '@zip-js/zip-js/lib/zip-core-custom.js';
 
 import {Util} from './util';
 
@@ -30,7 +35,7 @@ class DownloadZipButton {
   constructor(element, options) {
     this.fileSpecs_ = [];
     this.el_ = element;
-    this.el_.click(() => this.generateAndDownloadZipFile_());
+    this.el_.addEventListener('click', () => this.generateAndDownloadZipFile_());
     this.updateUI_();
   }
 
@@ -50,13 +55,13 @@ class DownloadZipButton {
 
   updateUI_() {
     if (this.fileSpecs_.length && !this.isGenerating_) {
-      this.el_.removeAttr('disabled');
+      this.el_.removeAttribute('disabled');
     } else {
-      this.el_.attr('disabled', 'disabled');
+      this.el_.setAttribute('disabled', 'disabled');
     }
   }
 
-  generateAndDownloadZipFile_() {
+  async generateAndDownloadZipFile_() {
     let filename = this.zipFilename_ || 'output.zip';
     if (!this.fileSpecs_.length) {
       return;
@@ -65,24 +70,21 @@ class DownloadZipButton {
     this.isGenerating_ = true;
     this.updateUI_();
 
-    let zip = new JSZip();
-
-    this.fileSpecs_.forEach(fileSpec => {
-      if (fileSpec.canvas) {
-        zip.file(fileSpec.name, fileSpec.canvas.toDataURL().replace(/.*?;base64,/, ''), {base64: true});
-      } else {
-        zip.file(fileSpec.name, fileSpec.textData);
+    try {
+      const zip = new ZipWriter(new BlobWriter('application/zip'));
+      for (const fileSpec of this.fileSpecs_) {
+        const reader = fileSpec.canvas
+            ? new Data64URIReader(fileSpec.canvas.toDataURL())
+            : new TextReader(fileSpec.textData);
+        await zip.add(fileSpec.name, reader);
       }
-    });
-
-    zip.generateAsync({type: 'blob'}).then(blob => {
+      const blob = await zip.close();
       Util.downloadFile(blob, filename);
-      this.isGenerating_ = false;
-      this.updateUI_();
-    }).catch(error => {
+    } catch (error) {
       console.error(error);
+    } finally {
       this.isGenerating_ = false;
       this.updateUI_();
-    });
+    }
   }
 }
