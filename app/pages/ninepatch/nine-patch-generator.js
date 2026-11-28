@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 import * as studio from '../../studio';
 
 import {BaseGenerator} from '../../base-generator';
@@ -58,10 +56,15 @@ export class NinePatchGenerator extends BaseGenerator {
   }
 
   setupOutputsPreviewTabs() {
-    $('.outputs-preview-tabs input').on('change', ev => {
-      $('.outputs-preview-sidebar').attr('data-view', $(ev.currentTarget).val());
-      $('.outputs-preview-tabs input').prop('checked', false);
-      $(ev.currentTarget).prop('checked', true);
+    document.querySelectorAll('.outputs-preview-tabs input').forEach(input => {
+      input.addEventListener('change', event => {
+        document.querySelector('.outputs-preview-sidebar').dataset.view =
+            event.currentTarget.value;
+        document.querySelectorAll('.outputs-preview-tabs input').forEach(tab => {
+          tab.checked = false;
+        });
+        event.currentTarget.checked = true;
+      });
     });
   }
 

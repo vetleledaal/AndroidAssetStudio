@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
+import {createElement} from '../dom';
 
 /**
  * Represents a form field and its associated UI elements. This should be
@@ -71,24 +71,20 @@ export class Field {
    * field.
    */
   createUi(container) {
-    container = $(container);
-    this.baseEl_ = $('<div>')
-        .addClass('form-field-outer')
-        .addClass(this.params_.newGroup ? 'is-new-group' : '')
-        .append(
-          $('<label>')
-            .attr('for', this.getHtmlId())
-            .text(this.params_.title)
-            .append($('<div>')
-              .addClass('form-field-help-text')
-              .css('display', this.params_.helpText ? '' : 'none')
-              .html(this.params_.helpText))
-        )
-        .append(
-          $('<div>')
-            .addClass('form-field-container')
-        )
-        .appendTo(container);
+    container = typeof container === 'string'
+        ? document.querySelector(container)
+        : container;
+    this.baseEl_ = createElement('div', 'form-field-outer');
+    this.baseEl_.classList.toggle('is-new-group', !!this.params_.newGroup);
+
+    const label = createElement('label', '', {for: this.getHtmlId()});
+    label.textContent = this.params_.title;
+    const help = createElement('div', 'form-field-help-text');
+    help.hidden = !this.params_.helpText;
+    help.innerHTML = this.params_.helpText || '';
+    label.append(help);
+    this.baseEl_.append(label, createElement('div', 'form-field-container'));
+    container.append(this.baseEl_);
     return this.baseEl_;
   }
 
@@ -103,10 +99,28 @@ export class Field {
     this.enabled_ = enabled;
     if (this.baseEl_) {
       if (enabled) {
-        this.baseEl_.removeAttr('disabled');
+        this.baseEl_.removeAttribute('disabled');
       } else {
-        this.baseEl_.attr('disabled', 'disabled');
+        this.baseEl_.setAttribute('disabled', 'disabled');
       }
+    }
+  }
+
+  setBadge(text, description) {
+    if (this.baseEl_) {
+      const label = this.baseEl_.querySelector(':scope > label');
+      let badge = label.querySelector('.form-field-badge');
+      if (!text) {
+        badge?.remove();
+        return;
+      }
+      if (!badge) {
+        badge = createElement('span', 'form-field-badge');
+        label.append(badge);
+      }
+      badge.textContent = text;
+      badge.title = description || '';
+      badge.setAttribute('aria-label', `${text}${description ? `: ${description}` : ''}`);
     }
   }
 

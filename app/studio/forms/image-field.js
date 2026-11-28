@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
 import WebFont from 'webfontloader';
 
 import {Form} from './form';
@@ -25,11 +24,11 @@ import {BooleanField} from './boolean-field';
 import {EnumField} from '.';
 
 import {Util} from '../util';
+import {createElement} from '../dom';
 
 import * as studio from '../index';
 
 import {CLIPART_NAMES} from './image-field-clipart';
-
 
 const WEB_FONTS_API_KEY = 'AIzaSyCzONJUtzxRRszF7MyNLE_qGE8fsmwaNRk';
 const WEB_FONTS_API_URL = `https://www.googleapis.com/webfonts/v1/webfonts?key=${WEB_FONTS_API_KEY}&fields=items(family)`;
@@ -37,8 +36,6 @@ const WEB_FONTS_CACHE_TIME = 60 * 60 * 1000; // 1 hour
 const FAVICON_ENGINE_URL = 'https://asset-studio-favicons.pixelman.workers.dev';
 const FAVICON_CACHE_KEY = 'assetStudioFaviconCache_v1';
 const FAVICON_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
-
-
 /**
  * Represents a form field for image values.
  */
@@ -56,18 +53,16 @@ export class ImageField extends Field {
   }
 
   createUi(container) {
-    var fieldUI = super.createUi(container);
-    var fieldContainer = $('.form-field-container', fieldUI);
+    const fieldUI = super.createUi(container);
+    const fieldContainer = fieldUI.querySelector('.form-field-container');
 
     // Set up drag+drop on the entire field container
-    fieldUI.addClass('form-field-image');
+    fieldUI.classList.add('form-field-image');
     // Drop target bound to imageParamsEl after it is created below
 
     // Create radio buttons
-    this.el_ = $('<div>')
-        .attr('id', this.getHtmlId())
-        .addClass('form-field-buttonset')
-        .appendTo(fieldContainer);
+    this.el_ = createElement('div', 'form-field-buttonset', {id: this.getHtmlId()});
+    fieldContainer.append(this.el_);
 
     var types;
     if (this.params_.imageOnly) {
@@ -85,126 +80,109 @@ export class ImageField extends Field {
     var typeEls = {};
 
     types.forEach(([id, label]) => {
-      $('<input>')
-          .attr({
-            type: 'radio',
-            name: this.getHtmlId(),
-            id: `${this.getHtmlId()}-${id}`,
-            value: id
-          })
-          .appendTo(this.el_);
-      typeEls[id] = $('<label>')
-          .attr('for', `${this.getHtmlId()}-${id}`)
-          .attr('tabindex', 0)
-          .text(label)
-          .appendTo(this.el_);
+      const inputId = `${this.getHtmlId()}-${id}`;
+      this.el_.append(createElement('input', '', {
+        type: 'radio',
+        name: this.getHtmlId(),
+        id: inputId,
+        value: id
+      }));
+      typeEls[id] = createElement('label', '', {for: inputId, tabindex: 0});
+      typeEls[id].textContent = label;
+      this.el_.append(typeEls[id]);
     });
 
     // Prepare UI for the 'image' type
-    this.fileEl_ = $('<input>')
-        .addClass('form-image-hidden-file-field')
-        .attr({
-          id: this.getHtmlId(),
-          type: 'file',
-          accept: 'image/*'
-        })
-        .on('change', () => this.loadImage_(this.fileEl_.get(0).files))
-        .appendTo(this.el_);
+    this.fileEl_ = createElement('input', 'form-image-hidden-file-field', {
+      id: this.getHtmlId(),
+      type: 'file',
+      accept: 'image/*'
+    });
+    this.fileEl_.addEventListener('change', () => this.loadImage_(this.fileEl_.files));
+    this.el_.append(this.fileEl_);
 
-    typeEls.image.click(evt => {
+    typeEls.image.addEventListener('click', () => {
       this.setValueType_('image');
       this.renderValueAndNotifyChanged_();
     });
 
-    let imageParamsEl = $('<div>')
-        .addClass('form-image-type-params form-image-type-params-image is-hidden')
-        .appendTo(fieldContainer);
+    let imageParamsEl = createElement(
+        'div', 'form-image-type-params form-image-type-params-image is-hidden');
+    fieldContainer.append(imageParamsEl);
 
-    let urlBarEl = $('<div>')
-        .addClass('form-image-url-bar')
-        .appendTo(imageParamsEl);
+    let urlBarEl = createElement('div', 'form-image-url-bar');
+    imageParamsEl.append(urlBarEl);
 
-    let urlInputEl = $('<input>')
-        .addClass('form-image-url-input')
-        .attr({
-          type: 'text',
-          placeholder: 'Enter website URL (e.g. google.com) or image link',
-          spellcheck: 'false'
-        })
-        .appendTo(urlBarEl);
+    let urlInputEl = createElement('input', 'form-image-url-input', {
+      type: 'text',
+      placeholder: 'Enter website URL (e.g. google.com) or image link',
+      spellcheck: 'false'
+    });
+    urlBarEl.append(urlInputEl);
 
-    let urlClearBtn = $('<button>')
-        .addClass('form-image-url-clear-btn')
-        .attr({
-          type: 'button',
-          title: 'Clear URL',
-          'aria-label': 'Clear URL'
-        })
-        .html('<i class="material-icons">close</i>')
-        .appendTo(urlBarEl);
+    let urlClearBtn = createElement('button', 'form-image-url-clear-btn', {
+      type: 'button',
+      title: 'Clear URL',
+      'aria-label': 'Clear URL'
+    });
+    urlClearBtn.innerHTML = '<i class="material-icons">close</i>';
+    urlBarEl.append(urlClearBtn);
 
-    let urlSearchBtn = $('<button>')
-        .addClass('form-image-url-search-btn')
-        .attr({
-          type: 'button',
-          title: 'Fetch icons from URL'
-        })
-        .html('<i class="material-icons">arrow_forward</i>')
-        .appendTo(urlBarEl);
+    let urlSearchBtn = createElement('button', 'form-image-url-search-btn', {
+      type: 'button',
+      title: 'Fetch icons from URL'
+    });
+    urlSearchBtn.innerHTML = '<i class="material-icons">arrow_forward</i>';
+    urlBarEl.append(urlSearchBtn);
 
     let syncUrlBarState = () => {
-      let hasText = urlInputEl.val().trim().length > 0;
-      urlBarEl.toggleClass('has-value', hasText);
-      urlSearchBtn.prop('disabled', !hasText);
+      let hasText = urlInputEl.value.trim().length > 0;
+      urlBarEl.classList.toggle('has-value', hasText);
+      urlSearchBtn.disabled = !hasText;
     };
 
     syncUrlBarState();
 
     let triggerFetch = () => {
-      let val = urlInputEl.val().trim();
+      let val = urlInputEl.value.trim();
       if (val) {
         this.fetchImagesFromUrl_(val);
       }
     };
 
-    urlInputEl.on('input', syncUrlBarState);
-    urlSearchBtn.click(triggerFetch);
-    urlClearBtn.click(() => {
-      urlInputEl.val('');
+    urlSearchBtn.addEventListener('click', triggerFetch);
+    urlInputEl.addEventListener('input', syncUrlBarState);
+    urlClearBtn.addEventListener('click', () => {
+      urlInputEl.value = '';
       syncUrlBarState();
       this.fetchedImages_ = [];
       this.renderImageInitialState_(urlInputEl);
       urlInputEl.focus();
     });
-    urlInputEl.on('keydown', ev => {
+    urlInputEl.addEventListener('keydown', ev => {
       if (ev.key === 'Enter') {
         ev.preventDefault();
         triggerFetch();
-      } else if (ev.key === 'Escape' && urlInputEl.val().length > 0) {
+      } else if (ev.key === 'Escape' && urlInputEl.value.length > 0) {
         ev.preventDefault();
-        urlClearBtn.trigger('click');
+        urlClearBtn.click();
       }
     });
 
-    let actionToolbarEl = $('<div>')
-        .addClass('form-image-action-toolbar')
-        .appendTo(imageParamsEl);
+    let actionToolbarEl = createElement('div', 'form-image-action-toolbar');
+    imageParamsEl.append(actionToolbarEl);
 
-    let toolbarLeftEl = $('<div>')
-        .addClass('form-image-toolbar-left')
-        .appendTo(actionToolbarEl);
+    const toolbarLeftEl = createElement('div', 'form-image-toolbar-left');
+    actionToolbarEl.append(toolbarLeftEl);
 
-    $('<button>')
-        .addClass('form-image-upload-btn')
-        .attr('type', 'button')
-        .html('<i class="material-icons">file_upload</i> Upload image')
-        .click(() => this.fileEl_.trigger('click'))
-        .appendTo(toolbarLeftEl);
+    const uploadButton = createElement('button', 'form-image-upload-btn', {type: 'button'});
+    uploadButton.innerHTML = '<i class="material-icons">file_upload</i> Upload image';
+    uploadButton.addEventListener('click', () => this.fileEl_.click());
+    toolbarLeftEl.append(uploadButton);
 
-    $('<span>')
-        .addClass('form-image-drop-hint')
-        .text('or drop file here')
-        .appendTo(toolbarLeftEl);
+    const dropHint = createElement('span', 'form-image-drop-hint');
+    dropHint.textContent = 'or drop file here';
+    toolbarLeftEl.append(dropHint);
 
     this.viewMode_ = 'grid';
     try {
@@ -214,54 +192,51 @@ export class ImageField extends Field {
       }
     } catch (e) {}
 
-    let viewToggleEl = $('<div>')
-        .addClass('form-image-view-toggle')
-        .html(`
-          <button type="button" class="view-toggle-btn ${this.viewMode_ === 'grid' ? 'is-active' : ''}" data-view="grid" title="Grid view">
-            <i class="material-icons">view_module</i>
-          </button>
-          <button type="button" class="view-toggle-btn ${this.viewMode_ === 'card' ? 'is-active' : ''}" data-view="card" title="Card view (detailed)">
-            <i class="material-icons">view_agenda</i>
-          </button>
-        `)
-        .appendTo(actionToolbarEl);
+    let viewToggleEl = createElement('div', 'form-image-view-toggle');
+    viewToggleEl.innerHTML = `
+      <button type="button" class="view-toggle-btn ${this.viewMode_ === 'grid' ? 'is-active' : ''}" data-view="grid" title="Grid view">
+        <i class="material-icons">view_module</i>
+      </button>
+      <button type="button" class="view-toggle-btn ${this.viewMode_ === 'card' ? 'is-active' : ''}" data-view="card" title="Card view (detailed)">
+        <i class="material-icons">view_agenda</i>
+      </button>
+    `;
+    actionToolbarEl.append(viewToggleEl);
 
-    viewToggleEl.find('.view-toggle-btn').click(ev => {
-      let mode = $(ev.currentTarget).attr('data-view');
+    viewToggleEl.querySelectorAll('.view-toggle-btn').forEach(button => button
+        .addEventListener('click', ev => {
+      let mode = ev.currentTarget.dataset.view;
       if (mode === this.viewMode_) return;
       this.viewMode_ = mode;
-      viewToggleEl.find('.view-toggle-btn').removeClass('is-active');
-      $(ev.currentTarget).addClass('is-active');
+      viewToggleEl.querySelectorAll('.view-toggle-btn').forEach(toggle => {
+        toggle.classList.toggle('is-active', toggle.dataset.view === mode);
+      });
       try {
         localStorage.setItem('assetStudioIconViewMode', mode);
       } catch (e) {}
       if (this.fetchedImages_ && this.fetchedImages_.length > 0) {
         this.renderImageGrid_(this.fetchedImages_);
       }
-    });
+    }));
 
     this.setupDropTarget_(imageParamsEl);
     this.setupDropTarget_(actionToolbarEl);
 
-    this.imageResultsContainerEl_ = $('<div>')
-        .addClass('form-image-results-container cancel-parent-scroll')
-        .appendTo(imageParamsEl);
+    this.imageResultsContainerEl_ = createElement(
+        'div', 'form-image-results-container cancel-parent-scroll');
+    imageParamsEl.append(this.imageResultsContainerEl_);
 
-    this.imageGridEl_ = $('<div>')
-        .addClass('form-image-grid')
-        .appendTo(this.imageResultsContainerEl_);
+    this.imageGridEl_ = createElement('div', 'form-image-grid');
+    this.imageResultsContainerEl_.append(this.imageGridEl_);
 
-    this.imageStateEl_ = $('<div>')
-        .addClass('form-image-state-message')
-        .appendTo(this.imageResultsContainerEl_);
+    this.imageStateEl_ = createElement('div', 'form-image-state-message');
+    this.imageResultsContainerEl_.append(this.imageStateEl_);
 
-    this.imageFooterEl_ = $('<div>')
-        .addClass('form-image-footer')
-        .appendTo(imageParamsEl);
+    this.imageFooterEl_ = createElement('div', 'form-image-footer');
+    imageParamsEl.append(this.imageFooterEl_);
 
-    let bgSelectorEl = $('<div>')
-        .addClass('form-image-bg-selector')
-        .html(`
+    let bgSelectorEl = createElement('div', 'form-image-bg-selector');
+    bgSelectorEl.innerHTML = `
           <span class="bg-selector-label">Bg:</span>
           <div class="bg-swatches">
             <button type="button" class="bg-swatch is-active" data-bg="checker" title="Checkerboard (Transparent)"></button>
@@ -274,38 +249,38 @@ export class ImageField extends Field {
               <input type="color" value="#673ab7" class="bg-color-picker-input">
             </label>
           </div>
-        `)
-        .appendTo(this.imageFooterEl_);
+        `;
+    this.imageFooterEl_.append(bgSelectorEl);
 
-    this.imageFooterMetaEl_ = $('<div>')
-        .addClass('form-image-footer-meta')
-        .html('<span>Sorted by highest quality</span>')
-        .appendTo(this.imageFooterEl_);
+    this.imageFooterMetaEl_ = createElement('div', 'form-image-footer-meta');
+    this.imageFooterMetaEl_.innerHTML = '<span>Sorted by highest quality</span>';
+    this.imageFooterEl_.append(this.imageFooterMetaEl_);
 
     let setBackdrop = (bgValue, isCustom) => {
-      bgSelectorEl.find('.bg-swatch').removeClass('is-active');
+      bgSelectorEl.querySelectorAll('.bg-swatch').forEach(swatch => {
+        swatch.classList.remove('is-active');
+      });
       let activeSwatch = isCustom
-        ? bgSelectorEl.find('.bg-swatch-custom')
-        : bgSelectorEl.find(`.bg-swatch[data-bg="${bgValue}"]`);
-      activeSwatch.addClass('is-active');
+        ? bgSelectorEl.querySelector('.bg-swatch-custom')
+        : bgSelectorEl.querySelector(`.bg-swatch[data-bg="${CSS.escape(bgValue)}"]`);
+      activeSwatch?.classList.add('is-active');
 
-      let dynStyle = $('#dynamic-thumb-style');
-      if (!dynStyle.length) {
-        dynStyle = $('<style id="dynamic-thumb-style">').appendTo('head');
+      let dynStyle = document.querySelector('#dynamic-thumb-style');
+      if (!dynStyle) {
+        dynStyle = createElement('style', '', {id: 'dynamic-thumb-style'});
+        document.head.append(dynStyle);
       }
 
       if (bgValue === 'checker') {
-        this.imageResultsContainerEl_.css({
-          '--thumb-bg': '#fff',
-          '--thumb-pattern': 'linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eee 75%), linear-gradient(-45deg, transparent 75%, #eee 75%)'
-        });
-        dynStyle.text('.form-image-card-thumb { background-color: #fff !important; background-image: linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eee 75%), linear-gradient(-45deg, transparent 75%, #eee 75%) !important; }');
+        this.imageResultsContainerEl_.style.setProperty('--thumb-bg', '#fff');
+        this.imageResultsContainerEl_.style.setProperty('--thumb-pattern',
+            'linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eee 75%), linear-gradient(-45deg, transparent 75%, #eee 75%)');
+        dynStyle.textContent = '.form-image-card-thumb { background-color: #fff !important; background-image: linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #eee 75%), linear-gradient(-45deg, transparent 75%, #eee 75%) !important; }';
       } else {
-        this.imageResultsContainerEl_.css({
-          '--thumb-bg': bgValue,
-          '--thumb-pattern': 'none'
-        });
-        dynStyle.text(`.form-image-card-thumb { background-color: ${bgValue} !important; background-image: none !important; }`);
+        this.imageResultsContainerEl_.style.setProperty('--thumb-bg', bgValue);
+        this.imageResultsContainerEl_.style.setProperty('--thumb-pattern', 'none');
+        dynStyle.textContent =
+            `.form-image-card-thumb { background-color: ${bgValue} !important; background-image: none !important; }`;
       }
 
       try {
@@ -313,22 +288,24 @@ export class ImageField extends Field {
       } catch (e) {}
     };
 
-    bgSelectorEl.find('.bg-swatch:not(.bg-swatch-custom)').click(ev => {
-      ev.preventDefault();
-      let bg = $(ev.currentTarget).attr('data-bg');
-      setBackdrop(bg, false);
+    bgSelectorEl.querySelectorAll('.bg-swatch:not(.bg-swatch-custom)').forEach(swatch => {
+      swatch.addEventListener('click', event => {
+        event.preventDefault();
+        setBackdrop(event.currentTarget.dataset.bg, false);
+      });
     });
 
-    let customColorInput = bgSelectorEl.find('.bg-color-picker-input');
-    customColorInput.on('input change', ev => {
-      setBackdrop($(ev.currentTarget).val(), true);
-    });
+    let customColorInput = bgSelectorEl.querySelector('.bg-color-picker-input');
+    const updateCustomColor = event => setBackdrop(event.currentTarget.value, true);
+    customColorInput.addEventListener('input', updateCustomColor);
+    customColorInput.addEventListener('change', updateCustomColor);
 
     try {
       let savedBg = localStorage.getItem('assetStudioThumbBg');
       if (savedBg) {
-        let isCustomColor = savedBg.startsWith('#') && !bgSelectorEl.find(`.bg-swatch[data-bg="${savedBg}"]`).length;
-        if (isCustomColor) customColorInput.val(savedBg);
+        let isCustomColor = savedBg.startsWith('#') &&
+            !bgSelectorEl.querySelector(`.bg-swatch[data-bg="${CSS.escape(savedBg)}"]`);
+        if (isCustomColor) customColorInput.value = savedBg;
         setBackdrop(savedBg, isCustomColor);
       }
     } catch (e) {}
@@ -337,63 +314,60 @@ export class ImageField extends Field {
 
     // Prepare UI for the 'clipart' type
     if (!this.params_.imageOnly) {
-      let clipartParamsEl = $('<div>')
-          .addClass('form-image-type-params form-image-type-params-clipart is-hidden')
-          .appendTo(fieldContainer);
+      let clipartParamsEl = createElement(
+          'div', 'form-image-type-params form-image-type-params-clipart is-hidden');
+      fieldContainer.append(clipartParamsEl);
 
-      let clipartListEl = $('<div>')
-          .addClass('form-image-clipart-list')
-          .addClass('cancel-parent-scroll')
-          .appendTo(clipartParamsEl);
+      let clipartListEl = createElement(
+          'div', 'form-image-clipart-list cancel-parent-scroll');
+      clipartParamsEl.append(clipartListEl);
 
       CLIPART_NAMES.forEach(clipartSrc => {
-        $('<div>')
-            .addClass('form-image-clipart-item')
-            .attr('data-name', clipartSrc)
-            .attr('title', clipartSrc)
-            .text(clipartSrc)
-            .click(() => this.loadClipart_(clipartSrc))
-            .appendTo(clipartListEl);
+        const item = createElement('div', 'form-image-clipart-item', {
+          'data-name': clipartSrc,
+          title: clipartSrc
+        });
+        item.textContent = clipartSrc;
+        item.addEventListener('click', () => this.loadClipart_(clipartSrc));
+        clipartListEl.append(item);
       });
 
-      this.$clipartItems = clipartListEl.find('.form-image-clipart-item');
+      this.$clipartItems = [...clipartListEl.querySelectorAll('.form-image-clipart-item')];
 
-      let clipartFilterEl = $('<input>')
-        .addClass('form-image-clipart-filter')
-        .attr('placeholder', 'Find clipart')
-        .on('input', ev => {
-          let $filter = $(ev.currentTarget);
-          let val = $filter.val().toLowerCase().replace(/[^\w]+/g, '');
+      let clipartFilterEl = createElement(
+          'input', 'form-image-clipart-filter', {placeholder: 'Find clipart'});
+      clipartFilterEl.addEventListener('input', event => {
+          let val = event.currentTarget.value.toLowerCase().replace(/[^\w]+/g, '');
           if (!val) {
-            this.$clipartItems.show();
+            this.$clipartItems.forEach(item => item.hidden = false);
           } else {
-            this.$clipartItems.each((_, item) => {
-              $(item).toggle($(item).attr('title').indexOf(val) >= 0);
+            this.$clipartItems.forEach(item => {
+              item.hidden = item.title.indexOf(val) < 0;
             });
           }
-        })
-        .prependTo(clipartParamsEl);
+        });
+      clipartParamsEl.prepend(clipartFilterEl);
 
-      var clipartAttributionEl = $('<div>')
-          .addClass('form-image-clipart-attribution')
-          .html(`
+      var clipartAttributionEl = createElement(
+          'div', 'form-image-clipart-attribution');
+      clipartAttributionEl.innerHTML = `
               For clipart sources, visit
               <a target="_blank"
                  class="external-link"
                  href="https://github.com/google/material-design-icons">
               Material Design Icons on GitHub</a>
-              `)
-          .appendTo(clipartParamsEl);
+              `;
+      clipartParamsEl.append(clipartAttributionEl);
 
-      typeEls.clipart.click(evt => {
+      typeEls.clipart.addEventListener('click', () => {
         this.setValueType_('clipart');
         this.renderValueAndNotifyChanged_();
       });
 
       // Prepare UI for the 'text' type
-      var textParamsEl = $('<div>')
-          .addClass('form-subform form-image-type-params form-image-type-params-text is-hidden')
-          .appendTo(fieldContainer);
+      var textParamsEl = createElement(
+          'div', 'form-subform form-image-type-params form-image-type-params-text is-hidden');
+      fieldContainer.append(textParamsEl);
 
       let fontFamilyField;
       this.textForm_ = new Form({
@@ -420,7 +394,7 @@ export class ImageField extends Field {
         this.renderValueAndNotifyChanged_();
       });
 
-      typeEls.text.click(evt => {
+      typeEls.text.addEventListener('click', () => {
         this.setValueType_('text');
         this.renderValueAndNotifyChanged_();
       });
@@ -428,9 +402,8 @@ export class ImageField extends Field {
 
     // Create spacing subform
     if (!this.params_.noTrimForm) {
-      let spaceFormContainer = $('<div>')
-          .addClass('form-subform')
-          .appendTo(fieldContainer);
+      let spaceFormContainer = createElement('div', 'form-subform');
+      fieldContainer.append(spaceFormContainer);
       this.spaceFormValues_ = {};
       this.spaceForm_ = new Form({
         id: `${this.form_.id_}-${this.id_}-spaceform`,
@@ -465,10 +438,9 @@ export class ImageField extends Field {
 
     // Create image preview element
     if (!this.params_.noPreview) {
-      this.imagePreview_ = $('<canvas>')
-          .addClass('form-image-preview')
-          .hide()
-          .appendTo(fieldContainer.parent());
+      this.imagePreview_ = createElement('canvas', 'form-image-preview');
+      this.imagePreview_.hidden = true;
+      fieldContainer.parentElement.append(this.imagePreview_);
     }
 
     if (this.params_.defaultValueClipart) {
@@ -490,39 +462,38 @@ export class ImageField extends Field {
     let target = (this.params_.dropTarget && this.params_.dropTarget !== document.body && this.params_.dropTarget !== document)
         ? this.params_.dropTarget
         : el;
-    let $el = $(target);
+    target = typeof target === 'string' ? document.querySelector(target) : target;
     let enterLeaveTimeout;
 
-    $el
-        .addClass('form-field-drop-target')
-        .on('dragenter', ev => {
+    target.classList.add('form-field-drop-target');
+    target.addEventListener('dragenter', ev => {
           ev.preventDefault();
           if (enterLeaveTimeout) {
             clearTimeout(enterLeaveTimeout);
             enterLeaveTimeout = null;
           }
-          $el.addClass('drag-hover');
-        })
-        .on('dragleave', ev => {
+          target.classList.add('drag-hover');
+        });
+    target.addEventListener('dragleave', ev => {
           ev.preventDefault();
           if (enterLeaveTimeout) {
             clearTimeout(enterLeaveTimeout);
           }
-          enterLeaveTimeout = setTimeout(() => $el.removeClass('drag-hover'), 100);
-        })
-        .on('dragover', ev => {
+          enterLeaveTimeout = setTimeout(() => target.classList.remove('drag-hover'), 100);
+        });
+    target.addEventListener('dragover', ev => {
           ev.preventDefault();
           if (enterLeaveTimeout) {
             clearTimeout(enterLeaveTimeout);
             enterLeaveTimeout = null;
           }
-          ev.originalEvent.dataTransfer.dropEffect = 'copy';
-        })
-        .on('drop', ev => {
-          $el.removeClass('drag-hover');
+          ev.dataTransfer.dropEffect = 'copy';
+        });
+    target.addEventListener('drop', ev => {
+          target.classList.remove('drag-hover');
           ev.stopPropagation();
           ev.preventDefault();
-          this.loadImage_(ev.originalEvent.dataTransfer.files);
+          this.loadImage_(ev.dataTransfer.files);
         });
   }
 
@@ -561,11 +532,13 @@ export class ImageField extends Field {
   }
 
   renderImageInitialState_(urlInputEl) {
-    if (this.imageResultsContainerEl_) this.imageResultsContainerEl_.removeClass('is-hidden');
-    if (this.imageFooterEl_) this.imageFooterEl_.removeClass('is-hidden');
+    this.imageResultsContainerEl_?.classList.remove('is-hidden');
+    this.imageFooterEl_?.classList.remove('is-hidden');
     if (!this.imageGridEl_ || !this.imageStateEl_) return;
-    this.imageGridEl_.empty().hide();
-    this.imageStateEl_.empty().show().html(`
+    this.imageGridEl_.replaceChildren();
+    this.imageGridEl_.hidden = true;
+    this.imageStateEl_.hidden = false;
+    this.imageStateEl_.innerHTML = `
       <i class="material-icons">image_search</i>
       <div class="state-title">Fetch icons from any website</div>
       <div class="state-subtitle">Enter a website URL above or pick a sample:</div>
@@ -575,54 +548,70 @@ export class ImageField extends Field {
         <span class="sample-chip" data-domain="apple.com">apple.com</span>
         <span class="sample-chip" data-domain="spotify.com">spotify.com</span>
       </div>
-    `);
+    `;
 
-    this.imageStateEl_.find('.sample-chip').click(ev => {
-      let domain = $(ev.currentTarget).data('domain');
+    this.imageStateEl_.querySelectorAll('.sample-chip').forEach(chip => chip
+        .addEventListener('click', event => {
+      let domain = event.currentTarget.dataset.domain;
       if (urlInputEl) {
-        urlInputEl.val(domain).trigger('input');
+        urlInputEl.value = domain;
+        urlInputEl.dispatchEvent(new Event('input', {bubbles: true}));
       }
       this.fetchImagesFromUrl_(domain);
-    });
+    }));
   }
 
   renderImageLoadingState_(hostname) {
-    if (this.imageResultsContainerEl_) this.imageResultsContainerEl_.removeClass('is-hidden');
-    if (this.imageFooterEl_) this.imageFooterEl_.removeClass('is-hidden');
-    if (this.imageFooterMetaEl_) this.imageFooterMetaEl_.text('Searching...');
+    this.imageResultsContainerEl_?.classList.remove('is-hidden');
+    this.imageFooterEl_?.classList.remove('is-hidden');
+    if (this.imageFooterMetaEl_) {
+      this.imageFooterMetaEl_.textContent = 'Searching...';
+    }
     if (!this.imageGridEl_ || !this.imageStateEl_) return;
-    this.imageGridEl_.empty().hide();
-    this.imageStateEl_.empty().show().html(`
+    const escapeHostname = document.createElement('span');
+    escapeHostname.textContent = String(hostname);
+    this.imageGridEl_.replaceChildren();
+    this.imageGridEl_.hidden = true;
+    this.imageStateEl_.hidden = false;
+    this.imageStateEl_.innerHTML = `
       <div class="form-image-spinner"></div>
-      <div class="state-title">Fetching icons from ${$('<div>').text(hostname).html()}...</div>
-      <div class="state-subtitle">Reading HTML icon tags, web manifest &amp; /favicon.ico</div>
-    `);
+      <div class="state-title">Fetching icons from ${escapeHostname.innerHTML}...</div>
+      <div class="state-subtitle">Extracting web manifest, touch icons, favicons & brand logos</div>
+    `;
   }
 
   renderImageErrorState_(msg) {
-    if (this.imageResultsContainerEl_) this.imageResultsContainerEl_.removeClass('is-hidden');
-    if (this.imageFooterEl_) this.imageFooterEl_.removeClass('is-hidden');
-    if (this.imageFooterMetaEl_) this.imageFooterMetaEl_.text('0 icons');
+    this.imageResultsContainerEl_?.classList.remove('is-hidden');
+    this.imageFooterEl_?.classList.remove('is-hidden');
+    if (this.imageFooterMetaEl_) {
+      this.imageFooterMetaEl_.textContent = '0 icons';
+    }
     if (!this.imageGridEl_ || !this.imageStateEl_) return;
-    this.imageGridEl_.empty().hide();
-    this.imageStateEl_.empty().show().html(`
+    const escapeMessage = document.createElement('span');
+    escapeMessage.textContent = String(msg || 'Could not fetch icons from this URL. Please verify the URL or use the Upload button.');
+    this.imageGridEl_.replaceChildren();
+    this.imageGridEl_.hidden = true;
+    this.imageStateEl_.hidden = false;
+    this.imageStateEl_.innerHTML = `
       <i class="material-icons">error_outline</i>
       <div class="state-title">No icons found</div>
-      <div class="state-subtitle">${$('<div>').text(msg || 'Could not fetch icons from this URL. Please verify the URL or use the Upload button.').html()}</div>
-    `);
+      <div class="state-subtitle">${escapeMessage.innerHTML}</div>
+    `;
   }
 
   renderImageGrid_(images) {
-    if (this.imageResultsContainerEl_) this.imageResultsContainerEl_.removeClass('is-hidden');
-    if (this.imageFooterEl_) this.imageFooterEl_.removeClass('is-hidden');
+    this.imageResultsContainerEl_?.classList.remove('is-hidden');
+    this.imageFooterEl_?.classList.remove('is-hidden');
+    if (!this.imageGridEl_ || !this.imageStateEl_) return;
+    this.imageStateEl_.hidden = true;
+    this.imageGridEl_.replaceChildren();
+    this.imageGridEl_.hidden = false;
+    this.imageGridEl_.classList.toggle('is-card-view', this.viewMode_ === 'card');
     if (this.imageFooterMetaEl_) {
       let count = images.length;
-      this.imageFooterMetaEl_.text(`${count} ${count === 1 ? 'icon' : 'icons'} • Sorted by quality`);
+      this.imageFooterMetaEl_.textContent =
+          `${count} ${count === 1 ? 'icon' : 'icons'} • Sorted by quality`;
     }
-    if (!this.imageGridEl_ || !this.imageStateEl_) return;
-    this.imageStateEl_.hide();
-    let isCardView = this.viewMode_ === 'card';
-    this.imageGridEl_.toggleClass('is-card-view', isCardView).empty().show();
 
     images.forEach((item, index) => {
       let sourceLabel = item.source || item.name || 'Icon';
@@ -636,127 +625,110 @@ export class ImageField extends Field {
         urlText
       ].filter(Boolean);
 
-      let card = $('<div>')
-          .addClass('form-image-result-card')
-          .attr('data-uri', item.uri)
-          .attr('title', tooltipParts.join(' • '));
+      let card = createElement('div', 'form-image-result-card', {
+        title: tooltipParts.join(' • ')
+      });
+      card.dataset.uri = item.uri;
 
       if (this.selectedFetchedImage_ && this.selectedFetchedImage_.uri === item.uri) {
-        card.addClass('is-selected');
+        card.classList.add('is-selected');
       }
 
-      let thumb = $('<div>')
-          .addClass('form-image-card-thumb')
-          .appendTo(card);
+      let thumb = createElement('div', 'form-image-card-thumb');
+      card.append(thumb);
 
-      $('<img>')
-          .attr('src', item.uri)
-          .attr('alt', sourceLabel)
-          .appendTo(thumb);
+      const image = createElement('img', '', {src: item.uri, alt: sourceLabel});
+      thumb.append(image);
 
-      if (isCardView) {
-        let infoEl = $('<div>')
-            .addClass('form-image-card-info')
-            .appendTo(card);
+      if (this.viewMode_ === 'card') {
+        const infoEl = createElement('div', 'form-image-card-info');
+        card.append(infoEl);
 
-        let topRow = $('<div>')
-            .addClass('form-image-card-top-row')
-            .appendTo(infoEl);
+        const topRow = createElement('div', 'form-image-card-top-row');
+        infoEl.append(topRow);
 
-        $('<div>')
-            .addClass('form-image-card-name')
-            .text(sourceLabel)
-            .appendTo(topRow);
+        const name = createElement('div', 'form-image-card-name');
+        name.textContent = sourceLabel;
+        topRow.append(name);
 
         if (index === 0) {
-          $('<span>')
-              .addClass('form-image-card-badge')
-              .text('Best')
-              .appendTo(topRow);
+          const badge = createElement('span', 'form-image-card-badge');
+          badge.textContent = 'Best';
+          topRow.append(badge);
         }
 
-        let metaRow = $('<div>')
-            .addClass('form-image-card-meta-row')
-            .appendTo(infoEl);
+        const metaRow = createElement('div', 'form-image-card-meta-row');
+        infoEl.append(metaRow);
 
-        $('<span>')
-            .addClass('form-image-card-ratio')
-            .text(item.aspectRatioStr)
-            .appendTo(metaRow);
+        const ratio = createElement('span', 'form-image-card-ratio');
+        ratio.textContent = item.aspectRatioStr;
+        metaRow.append(ratio);
 
         if (item.sizeStr) {
-          $('<span>')
-              .addClass('form-image-card-size')
-              .text(item.sizeStr)
-              .appendTo(metaRow);
+          const size = createElement('span', 'form-image-card-size');
+          size.textContent = item.sizeStr;
+          metaRow.append(size);
         }
 
         if (shortUrl) {
-          let urlRow = $('<div>')
-              .addClass('form-image-card-url-row')
-              .appendTo(infoEl);
+          const urlRow = createElement('div', 'form-image-card-url-row');
+          infoEl.append(urlRow);
 
-          $('<span>')
-              .addClass('form-image-card-url')
-              .text(shortUrl)
-              .appendTo(urlRow);
+          const url = createElement('span', 'form-image-card-url');
+          url.textContent = shortUrl;
+          urlRow.append(url);
 
-          $('<button>')
-              .addClass('form-image-card-copy-btn')
-              .attr({ type: 'button', title: 'Copy URL' })
-              .html('<i class="material-icons">content_copy</i>')
-              .click(ev => {
-                ev.stopPropagation();
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                  navigator.clipboard.writeText(urlText).catch(() => {});
-                }
-                let btn = $(ev.currentTarget);
-                btn.html('<i class="material-icons">check</i>').addClass('is-copied');
-                setTimeout(() => {
-                  btn.html('<i class="material-icons">content_copy</i>').removeClass('is-copied');
-                }, 1200);
-              })
-              .appendTo(urlRow);
+          const copyButton = createElement('button', 'form-image-card-copy-btn', {
+            type: 'button',
+            title: 'Copy URL'
+          });
+          copyButton.innerHTML = '<i class="material-icons">content_copy</i>';
+          copyButton.addEventListener('click', ev => {
+            ev.stopPropagation();
+            if (navigator.clipboard?.writeText) {
+              navigator.clipboard.writeText(urlText).catch(() => {});
+            }
+            copyButton.innerHTML = '<i class="material-icons">check</i>';
+            copyButton.classList.add('is-copied');
+            setTimeout(() => {
+              copyButton.innerHTML = '<i class="material-icons">content_copy</i>';
+              copyButton.classList.remove('is-copied');
+            }, 1200);
+          });
+          urlRow.append(copyButton);
         }
       } else {
-        $('<div>')
-            .addClass('form-image-card-name')
-            .text(shortLabel)
-            .appendTo(card);
+        const name = createElement('div', 'form-image-card-name');
+        name.textContent = shortLabel;
+        card.append(name);
 
-        $('<div>')
-            .addClass('form-image-card-ratio')
-            .text(item.aspectRatioStr)
-            .appendTo(card);
+        const ratio = createElement('div', 'form-image-card-ratio');
+        ratio.textContent = item.aspectRatioStr;
+        card.append(ratio);
 
         if (item.sizeStr) {
-          $('<div>')
-              .addClass('form-image-card-size')
-              .text(item.sizeStr)
-              .appendTo(card);
+          const size = createElement('div', 'form-image-card-size');
+          size.textContent = item.sizeStr;
+          card.append(size);
         }
 
         if (index === 0) {
-          $('<span>')
-              .addClass('form-image-card-badge')
-              .text('Best')
-              .appendTo(card);
+          const badge = createElement('span', 'form-image-card-badge');
+          badge.textContent = 'Best';
+          card.append(badge);
         }
       }
 
-      card.click(() => this.selectFetchedImage_(item));
-      card.appendTo(this.imageGridEl_);
+      card.addEventListener('click', () => this.selectFetchedImage_(item));
+      this.imageGridEl_.append(card);
     });
   }
 
   selectFetchedImage_(item) {
     this.selectedFetchedImage_ = item;
     if (this.imageGridEl_) {
-      this.imageGridEl_.find('.form-image-result-card').removeClass('is-selected');
-      this.imageGridEl_.find('.form-image-result-card').each((_, el) => {
-        if ($(el).attr('data-uri') === item.uri) {
-          $(el).addClass('is-selected');
-        }
+      this.imageGridEl_.querySelectorAll('.form-image-result-card').forEach(card => {
+        card.classList.toggle('is-selected', card.dataset.uri === item.uri);
       });
     }
 
@@ -905,23 +877,21 @@ export class ImageField extends Field {
       if ('assetStudioWebFontsCache' in localStorage) {
         let {fetchTime, fonts} = JSON.parse(localStorage.assetStudioWebFontsCache);
         if (Number(new Date()) - fetchTime < WEB_FONTS_CACHE_TIME) {
-          // use cache
           resolve(fonts);
           return;
         }
       }
 
-      $.ajax({
-        url: WEB_FONTS_API_URL,
-        dataType: 'json'
-      }).then(data => {
-        let fonts = data.items.map(item => item.family);
-        localStorage.assetStudioWebFontsCache = JSON.stringify({
-          fetchTime: Number(new Date()),
-          fonts
-        });
-        resolve(fonts);
-      }, e => reject(e));
+      fetch(WEB_FONTS_API_URL)
+          .then(response => response.ok ? response.json() : Promise.reject(response))
+          .then(data => {
+            let fonts = data.items.map(item => item.family);
+            localStorage.assetStudioWebFontsCache = JSON.stringify({
+              fetchTime: Number(new Date()),
+              fonts
+            });
+            resolve(fonts);
+          }, error => reject(error));
     });
   }
 
@@ -930,7 +900,6 @@ export class ImageField extends Field {
     if (this.loadedWebFont_ == desiredFont || !desiredFont) {
       return;
     }
-
     WebFont.load({
       google: {
         families: [desiredFont]
@@ -944,11 +913,15 @@ export class ImageField extends Field {
 
   setValueType_(type) {
     this.valueType_ = type;
-    $('input', this.el_).prop('checked', false);
-    $('.form-image-type-params', this.el_.parent()).addClass('is-hidden');
+    this.el_.querySelectorAll('input').forEach(input => input.checked = false);
+    const fieldParent = this.el_.parentElement;
+    fieldParent.querySelectorAll('.form-image-type-params').forEach(params => {
+      params.classList.add('is-hidden');
+    });
     if (type) {
-      $(`#${this.getHtmlId()}-${type}`).prop('checked', true);
-      $('.form-image-type-params-' + type, this.el_.parent()).removeClass('is-hidden');
+      document.getElementById(`${this.getHtmlId()}-${type}`).checked = true;
+      fieldParent.querySelector('.form-image-type-params-' + type)
+          .classList.remove('is-hidden');
     }
 
     if (this.spaceForm_) {
@@ -969,8 +942,9 @@ export class ImageField extends Field {
   }
 
   loadClipart_(clipartSrc) {
-    this.$clipartItems.removeClass('is-selected');
-    this.$clipartItems.filter(`[data-name="${clipartSrc}"]`).addClass('is-selected');
+    this.$clipartItems.forEach(item => {
+      item.classList.toggle('is-selected', item.dataset.name === clipartSrc);
+    });
 
     this.setValueType_('clipart');
     this.clipartSrc_ = clipartSrc;
@@ -981,9 +955,9 @@ export class ImageField extends Field {
     this.valueType_ = null;
     this.valueCtx_ = null;
     this.valueOrigImg_ = null;
-    this.fileEl_.val('');
+    this.fileEl_.value = '';
     if (this.imagePreview_) {
-      this.imagePreview_.hide();
+      this.imagePreview_.hidden = true;
     }
   }
 
@@ -1054,14 +1028,12 @@ export class ImageField extends Field {
                     padPx, padPx, trimRect.w, trimRect.h);
 
                 if (this.imagePreview_) {
-                  this.imagePreview_.attr({
-                    width: this.valueCtx_.canvas.width,
-                    height: this.valueCtx_.canvas.height
-                  });
+                  this.imagePreview_.width = this.valueCtx_.canvas.width;
+                  this.imagePreview_.height = this.valueCtx_.canvas.height;
 
-                  let previewCtx = this.imagePreview_.get(0).getContext('2d');
+                  let previewCtx = this.imagePreview_.getContext('2d');
                   previewCtx.drawImage(this.valueCtx_.canvas, 0, 0);
-                  this.imagePreview_.show();
+                  this.imagePreview_.hidden = false;
                 }
 
                 this.rendering_ = false;
@@ -1494,19 +1466,16 @@ ImageField.computeQualityScore = function(w, h, isSvg) {
   return pixels * squareBonus;
 };
 
-// Prevent outer page scrolling while scrolling inside scrollable lists, without trapping mousewheel
-$(document).ready(() => {
-  $(document).on('wheel mousewheel DOMMouseScroll', '.cancel-parent-scroll', function(e) {
-    let el = this;
-    let orig = e.originalEvent;
-    let delta = orig.wheelDelta ? orig.wheelDelta : (orig.deltaY ? -orig.deltaY : -orig.detail);
-    if (!delta) return;
-    let up = delta > 0;
-    let canScrollUp = el.scrollTop > 0;
-    let canScrollDown = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
-    if ((up && canScrollUp) || (!up && canScrollDown)) {
-      el.scrollTop -= delta;
-      e.preventDefault();
-    }
-  });
-});
+// Prevent outer page scrolling while a nested scrollable list can consume the wheel.
+document.addEventListener('wheel', event => {
+  const scrollElement = event.target.closest('.cancel-parent-scroll');
+  if (!scrollElement || !event.deltaY) return;
+  const scrollingUp = event.deltaY < 0;
+  const canScrollUp = scrollElement.scrollTop > 0;
+  const canScrollDown =
+      scrollElement.scrollTop + scrollElement.clientHeight < scrollElement.scrollHeight - 1;
+  if ((scrollingUp && canScrollUp) || (!scrollingUp && canScrollDown)) {
+    scrollElement.scrollTop += event.deltaY;
+    event.preventDefault();
+  }
+}, {passive: false});

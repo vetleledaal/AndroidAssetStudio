@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 import {NinePatchTrimming} from './nine-patch-trimming';
+import {createElement} from '../../studio/dom';
 
 const EMPTY_RECT = {x: 0, y: 0, w: 0, h: 0};
 
@@ -33,13 +32,13 @@ export class NinePatchStage {
     this.name = 'default';
     this.changeListeners_ = [];
 
-    this.$stage = $('.nine-patch-stage');
-    this.$canvasContainer = $('.stage-canvas-container');
+    this.$stage = document.querySelector('.nine-patch-stage');
+    this.$canvasContainer = document.querySelector('.stage-canvas-container');
 
     this.setupUi();
     this.setupDragging();
 
-    $(window).on('resize', () => {
+    window.addEventListener('resize', () => {
       this.relayout();
       this.redrawOverlay();
     });
@@ -55,35 +54,48 @@ export class NinePatchStage {
 
   setupUi() {
     // Stage code
-    this.$topLabel = $('<div>').addClass('canvas-label label-vertical').hide().appendTo('body');
-    this.$leftLabel = $('<div>').addClass('canvas-label label-horizontal').hide().appendTo('body');
-    this.$rightLabel = $('<div>').addClass('canvas-label label-horizontal').hide().appendTo('body');
-    this.$bottomLabel = $('<div>').addClass('canvas-label label-vertical').hide().appendTo('body');
+    this.$topLabel = createElement('div', 'canvas-label label-vertical');
+    this.$leftLabel = createElement('div', 'canvas-label label-horizontal');
+    this.$rightLabel = createElement('div', 'canvas-label label-horizontal');
+    this.$bottomLabel = createElement('div', 'canvas-label label-vertical');
+    [this.$topLabel, this.$leftLabel, this.$rightLabel, this.$bottomLabel]
+        .forEach(label => {
+          label.hidden = true;
+          document.body.append(label);
+        });
 
-    $('.stage-which input').on('change', ev => {
-      this.editMode = $(ev.currentTarget).val();
-      $('.trim-button').toggle(this.editMode == 'stretch');
-      $('.find-region-button').text({
+    document.querySelectorAll('.stage-which input').forEach(input => input
+        .addEventListener('change', ev => {
+      this.editMode = ev.currentTarget.value;
+      document.querySelector('.trim-button').hidden = this.editMode != 'stretch';
+      document.querySelector('.find-region-button').textContent = {
         stretch: 'Auto-stretch',
         padding: 'Auto-padding',
         opticalbounds: 'Auto-bounds'
-      }[this.editMode]);
-      $('.stage-which input').prop('checked', false);
-      $(ev.currentTarget).prop('checked', true);
+      }[this.editMode];
+      document.querySelectorAll('.stage-which input').forEach(option => {
+        option.checked = false;
+      });
+      ev.currentTarget.checked = true;
       this.redrawOverlay();
-    });
+    }));
 
-    $('.stage-matte-color input').on('change', ev => {
-      this.matteColor = $(ev.currentTarget).val();
-      $(document.body).attr('data-theme', this.matteColor);
-      $('.stage-matte-color input').prop('checked', false);
-      $(ev.currentTarget).prop('checked', true);
+    document.querySelectorAll('.stage-matte-color input').forEach(input => input
+        .addEventListener('change', ev => {
+      this.matteColor = ev.currentTarget.value;
+      document.body.dataset.theme = this.matteColor;
+      document.querySelectorAll('.stage-matte-color input').forEach(option => {
+        option.checked = false;
+      });
+      ev.currentTarget.checked = true;
       this.redrawImage();
-    });
+    }));
 
-    $('.trim-edge-button').click(() => NinePatchTrimming.trimEdges(this));
-    $('.trim-stretch-button').click(() => NinePatchTrimming.trimStretchRegion(this));
-    $('.find-region-button').click(() => {
+    document.querySelector('.trim-edge-button').addEventListener(
+        'click', () => NinePatchTrimming.trimEdges(this));
+    document.querySelector('.trim-stretch-button').addEventListener(
+        'click', () => NinePatchTrimming.trimStretchRegion(this));
+    document.querySelector('.find-region-button').addEventListener('click', () => {
       let rect = NinePatchTrimming.detectRegion(this, this.editMode);
       if (!rect) {
         return;
@@ -112,15 +124,13 @@ export class NinePatchStage {
       opticalbounds: this.opticalBoundsRect
     }[this.editMode]);
 
-    this.$canvasContainer
-        .on('mousedown', ev => {
-          this.dragging = true;
-          this.redrawOverlay();
-          $(window)
-              .on('mouseup', mouseUpHandler_)
-              .on('mousemove', draggingMouseMoveHandler_);
-        })
-        .on('mousemove', ev => {
+    this.$canvasContainer.addEventListener('mousedown', ev => {
+      this.dragging = true;
+      this.redrawOverlay();
+      window.addEventListener('mouseup', mouseUpHandler_);
+      window.addEventListener('mousemove', draggingMouseMoveHandler_);
+    });
+    this.$canvasContainer.addEventListener('mousemove', ev => {
           if (!this.$imageCanvas) {
             return;
           }
@@ -130,7 +140,11 @@ export class NinePatchStage {
           }
 
           let editRect = getEditRect_();
-          let offs = this.$canvasContainer.offset();
+          const canvasRect = this.$canvasContainer.getBoundingClientRect();
+          let offs = {
+            left: canvasRect.left + window.scrollX,
+            top: canvasRect.top + window.scrollY
+          };
           let offsetX = ev.pageX - offs.left;
           let offsetY = ev.pageY - offs.top;
 
@@ -174,7 +188,7 @@ export class NinePatchStage {
           } else if (this.editBottom) {
             cursor = 's-resize';
           }
-          this.$canvasContainer.css('cursor', cursor);
+          this.$canvasContainer.style.cursor = cursor;
         });
 
       mouseUpHandler_ = ev => {
@@ -184,9 +198,8 @@ export class NinePatchStage {
           this.saveRects();
         }
 
-        $(window)
-            .off('mousemove', draggingMouseMoveHandler_)
-            .off('mouseup', mouseUpHandler_);
+        window.removeEventListener('mousemove', draggingMouseMoveHandler_);
+        window.removeEventListener('mouseup', mouseUpHandler_);
       };
 
       draggingMouseMoveHandler_ = ev => {
@@ -194,7 +207,11 @@ export class NinePatchStage {
         ev.stopPropagation();
 
         let editRect = getEditRect_();
-        let offs = this.$canvasContainer.offset();
+        const canvasRect = this.$canvasContainer.getBoundingClientRect();
+        let offs = {
+          left: canvasRect.left + window.scrollX,
+          top: canvasRect.top + window.scrollY
+        };
         let offsetX = ev.pageX - offs.left;
         let offsetY = ev.pageY - offs.top;
 
@@ -223,8 +240,10 @@ export class NinePatchStage {
   }
 
   loadSourceImage(srcCtx, initRects = {}) {
-    this.$canvasContainer.empty();
-    $('.editor-button').attr('disabled', srcCtx ? null : 'disabled');
+    this.$canvasContainer.replaceChildren();
+    document.querySelectorAll('.editor-button').forEach(button => {
+      button.disabled = !srcCtx;
+    });
 
     if (!srcCtx) {
       return;
@@ -258,14 +277,13 @@ export class NinePatchStage {
     }
 
     // Create the stage canvas
-    this.$imageCanvas = $('<canvas>')
-        .attr({
-          width: this.srcSize.w,
-          height: this.srcSize.h
-        })
-        .appendTo(this.$canvasContainer);
-
-    this.$overlayCanvas = $('<canvas>').addClass('overlay').appendTo(this.$canvasContainer);
+    this.$imageCanvas = createElement('canvas', '', {
+      width: this.srcSize.w,
+      height: this.srcSize.h
+    });
+    this.$canvasContainer.append(this.$imageCanvas);
+    this.$overlayCanvas = createElement('canvas', 'overlay');
+    this.$canvasContainer.append(this.$overlayCanvas);
 
     this.relayout();
     this.redrawImage();
@@ -279,22 +297,20 @@ export class NinePatchStage {
     }
 
     // Compute a zoom level that'll show the stage as large as possible
-    let horizMaxZoom = Math.floor(this.$stage.width() / this.srcSize.w);
-    let vertMaxZoom = Math.floor(this.$stage.height() / this.srcSize.h);
+    let horizMaxZoom = Math.floor(this.$stage.clientWidth / this.srcSize.w);
+    let vertMaxZoom = Math.floor(this.$stage.clientHeight / this.srcSize.h);
     this.zoom = Math.max(1, Math.min(horizMaxZoom, vertMaxZoom));
     this.zoomedSize = {
       w: this.srcSize.w * this.zoom,
       h: this.srcSize.h * this.zoom
     };
 
-    this.$imageCanvas.css({
-      width: this.zoomedSize.w,
-      height: this.zoomedSize.h
+    Object.assign(this.$imageCanvas.style, {
+      width: `${this.zoomedSize.w}px`,
+      height: `${this.zoomedSize.h}px`
     });
-    this.$overlayCanvas.attr({
-      width: this.zoomedSize.w,
-      height: this.zoomedSize.h
-    });
+    this.$overlayCanvas.width = this.zoomedSize.w;
+    this.$overlayCanvas.height = this.zoomedSize.h;
   }
 
   redrawImage() {
@@ -302,7 +318,7 @@ export class NinePatchStage {
       return;
     }
 
-    let imgCtx = this.$imageCanvas.get(0).getContext('2d');
+    let imgCtx = this.$imageCanvas.getContext('2d');
     imgCtx.fillStyle = (this.matteColor == 'light') ? '#eee' : '#555';
     imgCtx.fillRect(0, 0, this.srcSize.w, this.srcSize.h);
 
@@ -321,7 +337,7 @@ export class NinePatchStage {
       opticalbounds: this.opticalBoundsRect
     }[this.editMode];
 
-    let ctx = this.$overlayCanvas.get(0).getContext('2d');
+    let ctx = this.$overlayCanvas.getContext('2d');
     ctx.clearRect(0, 0, this.zoomedSize.w, this.zoomedSize.h);
     ctx.save();
 
@@ -369,48 +385,48 @@ export class NinePatchStage {
 
     // draw distance labels
     if (this.dragging) {
-      let stageOffset = this.$canvasContainer.offset();
+      const stageRect = this.$canvasContainer.getBoundingClientRect();
+      let stageOffset = {
+        left: stageRect.left + window.scrollX,
+        top: stageRect.top + window.scrollY
+      };
 
-      this.$leftLabel
-          .text(editRect.x)
-          .css({
-            left: stageOffset.left,
-            width: editRect.x * this.zoom,
-            top: stageOffset.top + (editRect.y + editRect.h / 2) * this.zoom
-          })
-          .show();
+      this.$leftLabel.textContent = editRect.x;
+      Object.assign(this.$leftLabel.style, {
+        left: `${stageOffset.left}px`,
+        width: `${editRect.x * this.zoom}px`,
+        top: `${stageOffset.top + (editRect.y + editRect.h / 2) * this.zoom}px`
+      });
+      this.$leftLabel.hidden = false;
 
-      this.$rightLabel
-          .text(this.srcSize.w - editRect.x - editRect.w)
-          .css({
-            left: stageOffset.left + (editRect.x + editRect.w) * this.zoom,
-            width: (this.srcSize.w - editRect.x - editRect.w) * this.zoom,
-            top: stageOffset.top + (editRect.y + editRect.h / 2) * this.zoom
-          })
-          .show();
+      this.$rightLabel.textContent = this.srcSize.w - editRect.x - editRect.w;
+      Object.assign(this.$rightLabel.style, {
+        left: `${stageOffset.left + (editRect.x + editRect.w) * this.zoom}px`,
+        width: `${(this.srcSize.w - editRect.x - editRect.w) * this.zoom}px`,
+        top: `${stageOffset.top + (editRect.y + editRect.h / 2) * this.zoom}px`
+      });
+      this.$rightLabel.hidden = false;
 
-      this.$topLabel
-          .text(editRect.y)
-          .css({
-            top: stageOffset.top,
-            height: editRect.y * this.zoom,
-            left: stageOffset.left + (editRect.x + editRect.w / 2) * this.zoom
-          })
-          .show();
+      this.$topLabel.textContent = editRect.y;
+      Object.assign(this.$topLabel.style, {
+        top: `${stageOffset.top}px`,
+        height: `${editRect.y * this.zoom}px`,
+        left: `${stageOffset.left + (editRect.x + editRect.w / 2) * this.zoom}px`
+      });
+      this.$topLabel.hidden = false;
 
-      this.$bottomLabel
-          .text(this.srcSize.h - editRect.y - editRect.h)
-          .css({
-            top: stageOffset.top + (editRect.y + editRect.h) * this.zoom,
-            height: (this.srcSize.h - editRect.y - editRect.h) * this.zoom,
-            left: stageOffset.left + (editRect.x + editRect.w / 2) * this.zoom
-          })
-          .show();
+      this.$bottomLabel.textContent = this.srcSize.h - editRect.y - editRect.h;
+      Object.assign(this.$bottomLabel.style, {
+        top: `${stageOffset.top + (editRect.y + editRect.h) * this.zoom}px`,
+        height: `${(this.srcSize.h - editRect.y - editRect.h) * this.zoom}px`,
+        left: `${stageOffset.left + (editRect.x + editRect.w / 2) * this.zoom}px`
+      });
+      this.$bottomLabel.hidden = false;
     } else {
-      this.$topLabel.hide();
-      this.$leftLabel.hide();
-      this.$rightLabel.hide();
-      this.$bottomLabel.hide();
+      this.$topLabel.hidden = true;
+      this.$leftLabel.hidden = true;
+      this.$rightLabel.hidden = true;
+      this.$bottomLabel.hidden = true;
     }
   }
 

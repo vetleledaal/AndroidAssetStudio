@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 import * as studio from './studio';
+import './bg-color-suggester.js';
+import './image-url-picker.js';
 
 const DENSITIES = new Set(['xxxhdpi', 'xxhdpi', 'xhdpi', 'hdpi', 'mdpi']);
 const REGENERATE_DEBOUNCE_TIME = 200;
@@ -38,7 +38,8 @@ export class BaseGenerator {
   }
 
   setupZipper() {
-    this.zipper = studio.Zip.createDownloadifyZipButton($('#download-zip-button'));
+    this.zipper = studio.Zip.createDownloadifyZipButton(
+        document.querySelector('#download-zip-button'));
   }
 
   setupOutputUi() {
@@ -47,26 +48,31 @@ export class BaseGenerator {
       let defaultChecked = ('assetStudioShowGrid' in localStorage)
           ? localStorage.assetStudioShowGrid === 'true'
           : true;
-      $('#grid-toggle').prop('checked', defaultChecked);
-      $('.outputs-panel').toggleClass('show-grid', defaultChecked);
+      document.querySelector('#grid-toggle').checked = defaultChecked;
+      document.querySelector('.outputs-panel').classList.toggle('show-grid', defaultChecked);
 
-      $('#grid-toggle').click(ev => {
-        let checked = $(ev.currentTarget).is(':checked');
+      document.querySelector('#grid-toggle').addEventListener('click', event => {
+        let checked = event.currentTarget.checked;
         localStorage.assetStudioShowGrid = String(checked);
-        $('.outputs-panel').toggleClass('show-grid', checked);
+        document.querySelector('.outputs-panel').classList.toggle('show-grid', checked);
       });
     } else {
-      $('#grid-toggle-container').hide();
+      const gridToggleContainer = document.querySelector('#grid-toggle-container');
+      if (gridToggleContainer) {
+        gridToggleContainer.hidden = true;
+      }
     }
 
     // additional slots toggle
-    $('.outputs-additional-toggle').click(() => $('.outputs-panel').toggleClass('is-showing-all'));
+    document.querySelector('.outputs-additional-toggle')?.addEventListener('click',
+        () => document.querySelector('.outputs-panel').classList.toggle('is-showing-all'));
   }
 
   setupOutputSlots() {
     this.densities.forEach(density => {
       this.createImageOutputSlot_({
-        container: (density == 'xxxhdpi') ? $('.outputs-main') : $('.outputs-additional'),
+        container: document.querySelector(
+            density == 'xxxhdpi' ? '.outputs-main' : '.outputs-additional'),
         id: density,
         label: density
       });
@@ -78,34 +84,35 @@ export class BaseGenerator {
   }
 
   createImageOutputSlot_(params) {
-    let $imageContainer = $('<div>')
-        .addClass('outputs-image-container')
-        .append($('<img>')
-          .addClass('outputs-image')
-          .attr('data-id', `out-icon-${params.id}`));
+    const imageContainer = document.createElement('div');
+    imageContainer.className = 'outputs-image-container';
+    const image = document.createElement('img');
+    image.className = 'outputs-image';
+    image.dataset.id = `out-icon-${params.id}`;
+    imageContainer.append(image);
 
-    // TODO: abstract away the 'hide grid for web' logic
-    if (params.id != 'web' && this.gridOverlaySvg) {
-      $('<div>')
-          .addClass('outputs-image-overlay')
-          .html(this.gridOverlaySvg)
-          .appendTo($imageContainer);
+    if (this.gridOverlaySvg) {
+      const overlay = document.createElement('div');
+      overlay.className = 'outputs-image-overlay';
+      overlay.innerHTML = this.gridOverlaySvg;
+      imageContainer.append(overlay);
     }
 
-    let $block = $('<div>')
-        .addClass('outputs-image-block')
-        .append($('<div>')
-          .addClass('outputs-label')
-          .text(params.label))
-        .append($imageContainer)
-        .appendTo(params.container);
-
-    return $block;
+    const block = document.createElement('div');
+    block.className = 'outputs-image-block';
+    const label = document.createElement('div');
+    label.className = 'outputs-label';
+    label.textContent = params.label;
+    block.append(label, imageContainer);
+    params.container.append(block);
+    return block;
   }
 
   setImageForSlot_(id, url) {
     studio.Util.loadImageFromUri(url)
-        .then(img => $(`[data-id="out-icon-${id}"]`).attr('src', img.src));
+        .then(img => {
+          document.querySelector(`[data-id="out-icon-${id}"]`).src = img.src;
+        });
   }
 
   setupForm() {

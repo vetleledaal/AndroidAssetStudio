@@ -14,27 +14,25 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 import {Field} from './field';
+import {createElement} from '../dom';
 
 export class TextField extends Field {
   createUi(container) {
-    var fieldContainer = $('.form-field-container', super.createUi(container));
-
-    this.el_ = $('<input>')
-        .attr('type', 'text')
-        .attr('placeholder', this.params_.placeholder)
-        .addClass('form-field-text')
-        .val(this.getValue())
-        .on('input', ev => {
-          var oldVal = this.getValue();
-          var newVal = $(ev.currentTarget).val();
-          if (oldVal != newVal) {
-            this.setValue(newVal, true);
-          }
-        })
-        .appendTo(fieldContainer);
+    const fieldContainer = super.createUi(container).querySelector('.form-field-container');
+    this.el_ = createElement('input', 'form-field-text', {
+      type: 'text',
+      placeholder: this.params_.placeholder
+    });
+    this.el_.value = this.getValue();
+    this.el_.addEventListener('input', event => {
+      const oldValue = this.getValue();
+      const newValue = event.currentTarget.value;
+      if (oldValue != newValue) {
+        this.setValue(newValue, true);
+      }
+    });
+    fieldContainer.append(this.el_);
   }
 
   getValue() {
@@ -49,7 +47,7 @@ export class TextField extends Field {
     let oldValue = this.value_;
     this.value_ = val;
     if (!pauseUi) {
-      this.el_.val(val);
+      this.el_.value = val;
     }
     this.notifyChanged_(val, oldValue);
   }

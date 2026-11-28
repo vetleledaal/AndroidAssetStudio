@@ -14,35 +14,31 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 import {Field} from './field';
+import {createElement} from '../dom';
 
 export class RangeField extends Field {
   createUi(container) {
-    var fieldContainer = $('.form-field-container', super.createUi(container));
-    var me = this;
+    const fieldContainer = super.createUi(container).querySelector('.form-field-container');
+    this.el_ = createElement('div', 'form-field-range', {id: this.getHtmlId()});
+    fieldContainer.append(this.el_);
 
-    this.el_ = $('<div>')
-        .addClass('form-field-range')
-        .attr('id', this.getHtmlId())
-        .appendTo(fieldContainer);
-
-    this.rangeEl_ = $('<input>')
-        .attr('type', 'range')
-        .attr('min', this.params_.min || 0)
-        .attr('max', this.params_.max || 100)
-        .attr('step', this.params_.step || 1)
-        .on('input', () => this.setValue(Number(this.rangeEl_.val()) || 0, true))
-        .val(this.getValue())
-        .appendTo(this.el_);
+    this.rangeEl_ = createElement('input', '', {
+      type: 'range',
+      min: this.params_.min ?? 0,
+      max: this.params_.max ?? 100,
+      step: this.params_.step ?? 1
+    });
+    this.rangeEl_.value = this.getValue();
+    this.rangeEl_.addEventListener('input',
+        () => this.setValue(Number(this.rangeEl_.value) || 0, true));
+    this.el_.append(this.rangeEl_);
 
     if (this.params_.textFn || this.params_.showText) {
       this.params_.textFn = this.params_.textFn || (d => d);
-      this.textEl_ = $('<div>')
-          .addClass('form-field-range-text')
-          .text(this.params_.textFn(this.getValue()))
-          .appendTo(this.el_);
+      this.textEl_ = createElement('div', 'form-field-range-text');
+      this.textEl_.textContent = this.params_.textFn(this.getValue());
+      this.el_.append(this.textEl_);
     }
   }
 
@@ -60,10 +56,10 @@ export class RangeField extends Field {
     let oldValue = this.value_;
     this.value_ = val;
     if (!pauseUi) {
-      this.rangeEl_.val(val);
+      this.rangeEl_.value = val;
     }
     if (this.textEl_) {
-      this.textEl_.text(this.params_.textFn(val));
+      this.textEl_.textContent = this.params_.textFn(val);
     }
     this.notifyChanged_(val, oldValue);
   }

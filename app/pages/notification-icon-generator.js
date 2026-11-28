@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 import * as studio from '../studio';
 
 import {BaseGenerator} from '../base-generator';
@@ -26,7 +24,7 @@ const TARGET_RECT = {x: 1, y: 1, w: 22, h: 22};
 export class NotificationIconGenerator extends BaseGenerator {
   setupForm() {
     super.setupForm();
-    $('.outputs-panel').attr('data-theme', 'dark');
+    document.querySelector('.outputs-panel').dataset.theme = 'dark';
 
     let defaultNameForSourceValue_ = v => {
       let name = studio.Util.sanitizeResourceName(v.name || 'example');

@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 export class NinePatchPreview {
   constructor(stage) {
     this.stage = stage;
@@ -34,28 +32,28 @@ export class NinePatchPreview {
     };
 
     let mouseUpHandler_ = ev => {
-      $(window)
-          .off('mousemove', mouseMoveHandler_)
-          .off('mouseup', mouseUpHandler_);
+      window.removeEventListener('mousemove', mouseMoveHandler_);
+      window.removeEventListener('mouseup', mouseUpHandler_);
     };
 
-    $('.preview-area')
-        .on('mousedown', ev => {
+    document.querySelector('.preview-area')
+        .addEventListener('mousedown', ev => {
           startWidth = this.size.w;
           startHeight = this.size.h;
           startX = ev.pageX;
           startY = ev.pageY;
 
-          $(window)
-              .on('mousemove', mouseMoveHandler_)
-              .on('mouseup', mouseUpHandler_);
+          window.addEventListener('mousemove', mouseMoveHandler_);
+          window.addEventListener('mouseup', mouseUpHandler_);
         });
 
-    $('#preview-with-content').click(ev => $('.text-preview').toggle($(ev.currentTarget).is(':checked')));
+    document.querySelector('#preview-with-content').addEventListener('click', event => {
+      document.querySelector('.text-preview').hidden = !event.currentTarget.checked;
+    });
   }
 
   redraw() {
-    let canvas = $('.preview-area canvas').get(0);
+    let canvas = document.querySelector('.preview-area canvas');
     canvas.width = this.size.w;
     canvas.height = this.size.h;
 
@@ -123,13 +121,12 @@ export class NinePatchPreview {
           fixed.l, fixed.t, this.size.w - fixed.l - fixed.r, this.size.h - fixed.t - fixed.b);
 
       // preview content
-      $('.preview-area .text-preview')
-          .css({
-            left: this.stage.contentRect.x + "px",
-            top: this.stage.contentRect.y + "px",
-            width: (this.size.w - this.stage.srcSize.w + this.stage.contentRect.w) + "px",
-            height: (this.size.h - this.stage.srcSize.h + this.stage.contentRect.h) + "px"
-          });
+      Object.assign(document.querySelector('.preview-area .text-preview').style, {
+        left: this.stage.contentRect.x + 'px',
+        top: this.stage.contentRect.y + 'px',
+        width: (this.size.w - this.stage.srcSize.w + this.stage.contentRect.w) + 'px',
+        height: (this.size.h - this.stage.srcSize.h + this.stage.contentRect.h) + 'px'
+      });
     }
   }
 }

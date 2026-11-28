@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 import {Util} from './util';
 
 export const Hash = {
@@ -43,7 +41,7 @@ export const Hash = {
       }
     };
 
-    $(window).on('hashchange', maybeUpdateHash_);
+    window.addEventListener('hashchange', maybeUpdateHash_);
 
     maybeUpdateHash_();
   }

@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 export const Util = {
   getMultBaseMdpi(density) {
     switch (density) {
@@ -65,17 +63,17 @@ export const Util = {
 
   // TODO: support Safari
   downloadFile(content, filename) {
-    let anchor = $('<a>').hide().appendTo(document.body);
+    const anchor = document.createElement('a');
+    anchor.hidden = true;
+    document.body.append(anchor);
     let blob = content;
     if (!(content instanceof Blob)) {
       blob = new Blob([content], {type: 'application/octet-stream'});
     }
     let url = window.URL.createObjectURL(blob);
-    anchor.attr({
-      href: url,
-      download: filename
-    });
-    anchor.get(0).click();
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
     setTimeout(() => {
       anchor.remove();
       window.URL.revokeObjectURL(url);
@@ -96,17 +94,17 @@ export const Util = {
       Util.debugCtx.$lastEl.remove();
     }
 
-    Util.debugCtx.$lastEl = $('<img>')
-        .css({
-          position: 'fixed',
-          top: 0,
-          right: 0,
-          zIndex: 100,
-          backgroundColor: 'rgba(255, 0, 0, 0.5)',
-          pointerEvents: 'none',
-        })
-        .attr('src', ctx.canvas.toDataURL())
-        .appendTo(document.body);
+    Util.debugCtx.$lastEl = document.createElement('img');
+    Object.assign(Util.debugCtx.$lastEl.style, {
+      position: 'fixed',
+      top: '0',
+      right: '0',
+      zIndex: '100',
+      backgroundColor: 'rgba(255, 0, 0, 0.5)',
+      pointerEvents: 'none',
+    });
+    Util.debugCtx.$lastEl.src = ctx.canvas.toDataURL();
+    document.body.append(Util.debugCtx.$lastEl);
   },
 
   debounce(delay, fn) {

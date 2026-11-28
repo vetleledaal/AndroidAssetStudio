@@ -14,30 +14,25 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-
 import {Field} from './field';
+import {createElement} from '../dom';
 
 export class EnumField extends Field {
   createUi(container) {
-    let fieldContainer = $('.form-field-container', super.createUi(container));
+    const fieldContainer = super.createUi(container).querySelector('.form-field-container');
 
     if (this.params_.buttons) {
-      this.el_ = $('<div>')
-          .attr('id', this.getHtmlId())
-          .addClass('form-field-buttonset')
-          .appendTo(fieldContainer);
+      this.el_ = createElement('div', 'form-field-buttonset', {id: this.getHtmlId()});
+      fieldContainer.append(this.el_);
 
     } else {
-      this.el_ = $('<div>')
-          .addClass('form-field-select')
-          .attr('id', this.getHtmlId())
-          .appendTo(fieldContainer);
+      this.el_ = createElement('div', 'form-field-select', {id: this.getHtmlId()});
+      fieldContainer.append(this.el_);
 
-      this.selectEl_ = $('<select>')
-          .attr('id', this.getHtmlId())
-          .on('input', ev => this.setValueInternal_($(ev.currentTarget).val(), true))
-          .appendTo(this.el_);
+      this.selectEl_ = createElement('select', '', {id: this.getHtmlId()});
+      this.selectEl_.addEventListener('input',
+          event => this.setValueInternal_(event.currentTarget.value, true));
+      this.el_.append(this.selectEl_);
     }
 
     this.setOptions(this.params_.options);
@@ -54,30 +49,28 @@ export class EnumField extends Field {
             : option);
 
     if (this.params_.buttons) {
-      this.el_.empty();
+      this.el_.replaceChildren();
       (options || []).forEach(option => {
-        $('<input>')
-            .attr({
-              type: 'radio',
-              name: this.getHtmlId(),
-              id: `${this.getHtmlId()}-${option.id}`,
-              value: option.id
-            })
-            .on('change', ev => this.setValueInternal_($(ev.currentTarget).val(), false))
-            .appendTo(this.el_);
-        $('<label>')
-            .attr('for', `${this.getHtmlId()}-${option.id}`)
-            .attr('tabindex', 0)
-            .html(option.title)
-            .appendTo(this.el_);
+        const id = `${this.getHtmlId()}-${option.id}`;
+        const input = createElement('input', '', {
+          type: 'radio',
+          name: this.getHtmlId(),
+          id,
+          value: option.id
+        });
+        input.addEventListener('change',
+            event => this.setValueInternal_(event.currentTarget.value, false));
+        const label = createElement('label', '', {for: id, tabindex: 0});
+        label.innerHTML = option.title;
+        this.el_.append(input, label);
       });
     } else {
-      this.selectEl_.empty();
-      (options || []).forEach(option =>
-          $('<option>')
-              .attr('value', option.id)
-              .text(option.title)
-              .appendTo(this.selectEl_));
+      this.selectEl_.replaceChildren();
+      (options || []).forEach(option => {
+        const optionElement = createElement('option', '', {value: option.id});
+        optionElement.textContent = option.title;
+        this.selectEl_.append(optionElement);
+      });
     }
 
     this.setValueInternal_(this.getValue());
@@ -107,10 +100,11 @@ export class EnumField extends Field {
     this.value_ = val;
     if (!pauseUi) {
       if (this.params_.buttons) {
-        this.el_.find('input').each((i, el) =>
-            $(el).prop('checked', $(el).val() == val));
+        this.el_.querySelectorAll('input').forEach(input => {
+          input.checked = input.value == val;
+        });
       } else {
-        this.selectEl_.val(val);
+        this.selectEl_.value = val;
       }
     }
     this.notifyChanged_(val, oldValue);
