@@ -6346,6 +6346,8 @@ var MaterialColorUtils = (() => {
   }
   return __toCommonJS(index_exports);
 })();
+export default MaterialColorUtils;
+
 /*! Bundled license information:
 
 @material/material-color-utilities/utils/math_utils.js:

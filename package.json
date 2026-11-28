@@ -24,7 +24,6 @@
     "colord": "^2.14.1",
     "@zip-js/zip-js": "jsr:^2.25.0",
     "preact": "^11.2.0",
-    "react-colorful": "^5.8.2",
-    "webfontloader": "^1.6.28"
+    "react-colorful": "^5.8.2"
   }
 }

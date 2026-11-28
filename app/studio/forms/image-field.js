@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-import WebFont from 'webfontloader';
-
 import {Form} from './form';
 import {Field} from './field';
 import {TextField} from './text-field';
@@ -29,10 +27,9 @@ import {createElement} from '../dom';
 import * as studio from '../index';
 
 import {CLIPART_NAMES} from './image-field-clipart';
+import googleFontFamilies from '../google-fonts.json';
 
-const WEB_FONTS_API_KEY = 'AIzaSyCzONJUtzxRRszF7MyNLE_qGE8fsmwaNRk';
-const WEB_FONTS_API_URL = `https://www.googleapis.com/webfonts/v1/webfonts?key=${WEB_FONTS_API_KEY}&fields=items(family)`;
-const WEB_FONTS_CACHE_TIME = 60 * 60 * 1000; // 1 hour
+const webFontLoads = new Map();
 const FAVICON_ENGINE_URL = 'https://asset-studio-favicons.pixelman.workers.dev';
 const FAVICON_CACHE_KEY = 'assetStudioFaviconCache_v1';
 const FAVICON_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -327,8 +324,9 @@ export class ImageField extends Field {
           'data-name': clipartSrc,
           title: clipartSrc
         });
+        item.classList.add('material-icons');
         item.textContent = clipartSrc;
-        item.addEventListener('click', () => this.loadClipart_(clipartSrc));
+        item.addEventListener('click', () => this.queueClipartSelection_(clipartSrc));
         clipartListEl.append(item);
       });
 
@@ -337,12 +335,15 @@ export class ImageField extends Field {
       let clipartFilterEl = createElement(
           'input', 'form-image-clipart-filter', {placeholder: 'Find clipart'});
       clipartFilterEl.addEventListener('input', event => {
-          let val = event.currentTarget.value.toLowerCase().replace(/[^\w]+/g, '');
+          let val = event.currentTarget.value.toLowerCase()
+              .replace(/[^a-z0-9]+/g, '');
           if (!val) {
             this.$clipartItems.forEach(item => item.hidden = false);
           } else {
             this.$clipartItems.forEach(item => {
-              item.hidden = item.title.indexOf(val) < 0;
+              let name = item.title.toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '');
+              item.hidden = name.indexOf(val) < 0;
             });
           }
         });
@@ -873,26 +874,7 @@ export class ImageField extends Field {
   }
 
   loadGoogleWebFontsList_() {
-    return new Promise((resolve, reject) => {
-      if ('assetStudioWebFontsCache' in localStorage) {
-        let {fetchTime, fonts} = JSON.parse(localStorage.assetStudioWebFontsCache);
-        if (Number(new Date()) - fetchTime < WEB_FONTS_CACHE_TIME) {
-          resolve(fonts);
-          return;
-        }
-      }
-
-      fetch(WEB_FONTS_API_URL)
-          .then(response => response.ok ? response.json() : Promise.reject(response))
-          .then(data => {
-            let fonts = data.items.map(item => item.family);
-            localStorage.assetStudioWebFontsCache = JSON.stringify({
-              fetchTime: Number(new Date()),
-              fonts
-            });
-            resolve(fonts);
-          }, error => reject(error));
-    });
+    return Promise.resolve(googleFontFamilies);
   }
 
   tryLoadWebFont_() {
@@ -900,14 +882,30 @@ export class ImageField extends Field {
     if (this.loadedWebFont_ == desiredFont || !desiredFont) {
       return;
     }
-    WebFont.load({
-      google: {
-        families: [desiredFont]
-      },
-      active: () => {
-        this.loadedWebFont_ = desiredFont;
-        this.renderValueAndNotifyChanged_();
-      }
+    let load = webFontLoads.get(desiredFont);
+    if (!load) {
+      let link = document.createElement('link');
+      let fontUrl = new URL('https://fonts.googleapis.com/css2');
+      fontUrl.searchParams.set('family', desiredFont);
+      fontUrl.searchParams.set('display', 'swap');
+      link.rel = 'stylesheet';
+      link.href = fontUrl;
+
+      load = new Promise((resolve, reject) => {
+        link.addEventListener('load', resolve, {once: true});
+        link.addEventListener('error', reject, {once: true});
+        document.head.append(link);
+      }).then(() => document.fonts.load(`16px "${desiredFont.replaceAll('"', '\\"')}"`));
+      webFontLoads.set(desiredFont, load);
+    }
+
+    load.then(() => {
+      if (this.textForm_.getValues().font !== desiredFont) return;
+      this.loadedWebFont_ = desiredFont;
+      this.renderValueAndNotifyChanged_();
+    }).catch(error => {
+      webFontLoads.delete(desiredFont);
+      console.warn(`Could not load Google Font "${desiredFont}"`, error);
     });
   }
 
@@ -949,6 +947,27 @@ export class ImageField extends Field {
     this.setValueType_('clipart');
     this.clipartSrc_ = clipartSrc;
     this.renderValueAndNotifyChanged_();
+  }
+
+  queueClipartSelection_(clipartSrc) {
+    this.$clipartItems.forEach(item => {
+      item.classList.toggle('is-selected', item.dataset.name === clipartSrc);
+    });
+
+    if (this.clipartSelectionFrame_) {
+      cancelAnimationFrame(this.clipartSelectionFrame_);
+    }
+    if (this.clipartSelectionTimeout_) {
+      clearTimeout(this.clipartSelectionTimeout_);
+    }
+
+    this.clipartSelectionFrame_ = requestAnimationFrame(() => {
+      this.clipartSelectionTimeout_ = setTimeout(() => {
+        this.clipartSelectionFrame_ = null;
+        this.clipartSelectionTimeout_ = null;
+        this.loadClipart_(clipartSrc);
+      }, 0);
+    });
   }
 
   clearValue() {
@@ -1090,12 +1109,22 @@ export class ImageField extends Field {
           var ctx = studio.Drawing.context(size);
           var text = this.clipartSrc_;
 
-          ctx.fillStyle = '#000';
-          ctx.font = `${size.h}px/${size.h}px 'Material Icons'`;
-          ctx.textBaseline = 'alphabetic';
-          ctx.fillText(text, 0, size.h);
+          let drawClipart = () => {
+            ctx.fillStyle = '#000';
+            ctx.font = `${size.h}px/${size.h}px 'Material Icons'`;
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText(text, 0, size.h);
+            resolve({ctx, size});
+          };
 
-          resolve({ctx, size});
+          if (document.fonts?.load) {
+            document.fonts.load(
+                `${size.h}px "Material Icons"`, text)
+                .then(drawClipart)
+                .catch(drawClipart);
+          } else {
+            drawClipart();
+          }
           break;
 
         case 'text':
@@ -1121,6 +1150,27 @@ export class ImageField extends Field {
   }
 
   computeTrimRect_(ctx, size) {
+    if (this.valueType_ == 'clipart') {
+      if (this.trimPromise_ && this.trimPromise_.worker) {
+        this.trimPromise_.worker.terminate();
+      }
+
+      this.trimPromise_ = studio.Analysis.getTrimRect(ctx, size, 1)
+          .then(trimRect => {
+            const pad = Math.min(size.w, size.h) * .01;
+            Object.assign(trimRect, {
+              x: Math.max(Math.floor(trimRect.x - pad), 0),
+              y: Math.max(Math.floor(trimRect.y - pad), 0),
+              w: Math.ceil(trimRect.w + pad * 2),
+              h: Math.ceil(trimRect.h + pad * 2)
+            });
+            trimRect.w = Math.min(trimRect.w, size.w - trimRect.x);
+            trimRect.h = Math.min(trimRect.h, size.h - trimRect.y);
+            return trimRect;
+          });
+      return this.trimPromise_;
+    }
+
     return new Promise((resolve, reject) => {
       if (this.spaceFormValues_.trim) {
         if (this.trimPromise_ && this.trimPromise_.worker) {

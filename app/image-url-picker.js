@@ -453,7 +453,7 @@
   };
 
   // UI Integration with Android Asset Studio
-  window.addEventListener('load', function() {
+  function init() {
     function initStudioEnhancement() {
       var container = document.querySelector('.form-field-image > .form-field-container');
       if (!container) {
@@ -474,7 +474,7 @@
       var imageLabel = document.querySelector('label[for="' + imageRadio.id + '"]');
 
       if (imageLabel) {
-        // Intercept click in the capture phase so that legacy app.js handler never fires fileInput.click()
+        // Intercept click in the capture phase so the default image handler does not call fileInput.click().
         imageLabel.addEventListener('click', function(e) {
           e.stopImmediatePropagation();
           e.preventDefault();
@@ -1062,5 +1062,11 @@
     }
 
     initStudioEnhancement();
-  });
+  }
+
+  if (document.readyState === 'complete') {
+    init();
+  } else {
+    window.addEventListener('load', init);
+  }
 })();

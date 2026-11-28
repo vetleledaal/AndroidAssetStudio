@@ -8,11 +8,12 @@
  */
 
 import {colord} from 'colord';
+import MaterialColorUtils from './material-color-utilities.js';
 
 (function(global) {
   'use strict';
 
-  var MCU = global.MaterialColorUtils || {};
+  var MCU = MaterialColorUtils;
 
   function hexFromRgb(r, g, b) {
     var rx = Math.max(0, Math.min(255, Math.round(r))).toString(16).padStart(2, '0');
