@@ -42,10 +42,9 @@
   "dependencies": {
     "babel-polyfill": "^6.26.0",
     "jszip": "^3.5.0",
-    "react-color": "^2.18.1",
-    "react-dom": "^16.13.1",
-    "react": "^16.13.1",
     "colord": "^2.14.1",
+    "preact": "^11.2.0",
+    "react-colorful": "^5.8.2",
     "webfontloader": "^1.6.28"
   }
 }

@@ -14,14 +14,12 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
 import {colord} from 'colord';
-
-import React from 'react';
-import ReactDOM from 'react-dom';
-import { SketchPicker } from 'react-color';
+import {Component, createRef, render} from 'preact';
+import {HexColorInput, RgbColorPicker, RgbaColorPicker} from 'react-colorful';
 
 import {Field} from './field';
+import {createElement} from '../dom';
 
 const PRESET_COLORS = [
   '#f44336', '#e91e63', '#9c27b0', '#673ab7',
@@ -31,10 +29,10 @@ const PRESET_COLORS = [
   '#9e9e9e', '#607d8b', '#ffffff', '#000000',
 ];
 
-class ColorPickerWidget extends React.Component {
+class ColorPickerWidget extends Component {
   constructor(props) {
     super(props);
-    this.widgetRef = React.createRef();
+    this.widgetRef = createRef();
     this.state = {
       displayColorPicker: false,
       color: props.color || {r:0,g:0,b:0,a:1},
@@ -66,17 +64,26 @@ class ColorPickerWidget extends React.Component {
   }
 
   handleChange(color) {
-    this.setState({ color: color.rgb });
+    const nextColor = {...this.state.color, ...color};
+    this.setState({ color: nextColor });
     if (this.props.onChange) {
-      this.props.onChange(this.rgbaString(color.rgb));
+      this.props.onChange(nextColor);
     }
   }
 
   rgbaString(color) {
-    return `rgba(${ color.r }, ${ color.g }, ${ color.b }, ${ color.a })`;
+    return `rgba(${ color.r }, ${ color.g }, ${ color.b }, ${ color.a ?? 1 })`;
   }
 
   render() {
+    const Picker = this.props.showAlpha ? RgbaColorPicker : RgbColorPicker;
+    const pickerColor = this.props.showAlpha
+        ? this.state.color
+        : {
+          r: this.state.color.r,
+          g: this.state.color.g,
+          b: this.state.color.b,
+        };
     return (
       <div id={ this.props.id } onKeyDown={ this.handleKeyDown }>
         <button ref={ this.widgetRef } className="form-field-color-widget" onClick={ this.handleClick }>
@@ -89,12 +96,57 @@ class ColorPickerWidget extends React.Component {
                   left: this.state.widgetLeft,
                   top: this.state.widgetTop,
                 }}>
-                <div className="form-field-color-popup-cover" onClick={ this.handleClose }/>
-                <SketchPicker
-                    presetColors={ PRESET_COLORS }
-                    disableAlpha={ !this.props.showAlpha }
-                    color={ this.state.color }
-                    onChange={ this.handleChange } />
+                <div className="form-field-color-popup-cover" onClick={ this.handleClose } />
+                <div className={ `form-field-color-picker ${this.props.showAlpha ? 'has-alpha' : ''}` }>
+                  <Picker color={ pickerColor } onChange={ this.handleChange } />
+                  <div className="form-field-color-picker-preview"
+                       style={{ color: this.rgbaString(pickerColor) }} />
+                  <div className="form-field-color-picker-fields">
+                    <label className="hex">
+                      <HexColorInput
+                          color={ colord(pickerColor).toHex().slice(0, 7) }
+                          onChange={ value => this.handleChange({
+                            ...colord(value.startsWith('#') ? value : `#${value}`).toRgb(),
+                            a: pickerColor.a
+                          }) } />
+                      <span>Hex</span>
+                    </label>
+                    { ['r', 'g', 'b'].map(channel =>
+                      <label key={ channel }>
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            value={ pickerColor[channel] }
+                            onChange={ event => this.handleChange({
+                              [channel]: Math.max(0, Math.min(255, Number(event.target.value)))
+                            }) } />
+                        <span>{ channel.toUpperCase() }</span>
+                      </label>
+                    ) }
+                    { this.props.showAlpha &&
+                      <label>
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            value={ Math.round(pickerColor.a * 100) }
+                            onChange={ event => this.handleChange({
+                              a: Math.max(0, Math.min(100, Number(event.target.value))) / 100
+                            }) } />
+                        <span>A</span>
+                      </label>
+                    }
+                  </div>
+                  <div className="form-field-color-picker-presets">
+                    { PRESET_COLORS.map(preset =>
+                      <button
+                          key={ preset }
+                          type="button"
+                          title={ preset }
+                          style={{ backgroundColor: preset }}
+                          onClick={ () => this.handleChange(colord(preset).toRgb()) } />
+                    ) }
+                  </div>
+                </div>
               </div>
             : null }
       </div>
@@ -104,18 +156,20 @@ class ColorPickerWidget extends React.Component {
 
 export class ColorField extends Field {
   createUi(container) {
-    var fieldContainer = $('.form-field-container', super.createUi(container));
+    const fieldContainer = super.createUi(container).querySelector('.form-field-container');
 
     let update_ = color => this.setValue(color, true);
 
-    ReactDOM.render(
+    const root = createElement('div');
+    fieldContainer.append(root);
+    render(
       <ColorPickerWidget
           ref={(c) => this.pickerWidget = c}
           id={ this.getHtmlId() }
           color={ this.getValue().toRgb() }
           showAlpha={ this.params_.alpha }
           onChange={ update_ } />,
-      $('<div>').appendTo(fieldContainer).get(0));
+      root);
   }
 
   getValue() {
@@ -125,10 +179,10 @@ export class ColorField extends Field {
   setValue(val, pauseUi) {
     let oldValue = this.value_;
     this.value_ = colord(val || this.params_.defaultValue || '#000');
-    if (!pauseUi) {
+    if (!pauseUi && this.pickerWidget) {
       this.pickerWidget.setState({ color: this.value_.toRgb() });
     }
-    this.notifyChanged_(val, oldValue);
+    this.notifyChanged_(this.value_, oldValue);
   }
 
   serializeValue() {
