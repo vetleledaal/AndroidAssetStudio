@@ -86,7 +86,12 @@ class ColorPickerWidget extends Component {
         };
     return (
       <div id={ this.props.id } onKeyDown={ this.handleKeyDown }>
-        <button ref={ this.widgetRef } className="form-field-color-widget" onClick={ this.handleClick }>
+        <button
+            ref={ this.widgetRef }
+            type="button"
+            className="form-field-color-widget"
+            aria-label={ this.props.title || 'Choose color' }
+            onClick={ this.handleClick }>
           <div className="form-field-color-widget-swatch" style={{
             color: this.rgbaString(this.state.color)
           }} />
@@ -142,6 +147,7 @@ class ColorPickerWidget extends Component {
                           key={ preset }
                           type="button"
                           title={ preset }
+                      aria-label={`Use preset ${preset}`}
                           style={{ backgroundColor: preset }}
                           onClick={ () => this.handleChange(colord(preset).toRgb()) } />
                     ) }
@@ -166,6 +172,7 @@ export class ColorField extends Field {
       <ColorPickerWidget
           ref={(c) => this.pickerWidget = c}
           id={ this.getHtmlId() }
+          title={ this.params_.title }
           color={ this.getValue().toRgb() }
           showAlpha={ this.params_.alpha }
           onChange={ update_ } />,

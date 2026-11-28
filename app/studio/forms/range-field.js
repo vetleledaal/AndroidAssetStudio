@@ -27,7 +27,9 @@ export class RangeField extends Field {
       type: 'range',
       min: this.params_.min ?? 0,
       max: this.params_.max ?? 100,
-      step: this.params_.step ?? 1
+      step: this.params_.step ?? 1,
+      id: this.getHtmlId(),
+      'aria-labelledby': this.baseEl_.querySelector(':scope > label')?.id,
     });
     this.rangeEl_.value = this.getValue();
     this.rangeEl_.addEventListener('input',

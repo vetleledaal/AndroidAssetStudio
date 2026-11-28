@@ -78,6 +78,7 @@ export class Field {
     this.baseEl_.classList.toggle('is-new-group', !!this.params_.newGroup);
 
     const label = createElement('label', '', {for: this.getHtmlId()});
+    label.id = `${this.getHtmlId()}-label`;
     label.textContent = this.params_.title;
     const help = createElement('div', 'form-field-help-text');
     help.hidden = !this.params_.helpText;
@@ -103,24 +104,6 @@ export class Field {
       } else {
         this.baseEl_.setAttribute('disabled', 'disabled');
       }
-    }
-  }
-
-  setBadge(text, description) {
-    if (this.baseEl_) {
-      const label = this.baseEl_.querySelector(':scope > label');
-      let badge = label.querySelector('.form-field-badge');
-      if (!text) {
-        badge?.remove();
-        return;
-      }
-      if (!badge) {
-        badge = createElement('span', 'form-field-badge');
-        label.append(badge);
-      }
-      badge.textContent = text;
-      badge.title = description || '';
-      badge.setAttribute('aria-label', `${text}${description ? `: ${description}` : ''}`);
     }
   }
 

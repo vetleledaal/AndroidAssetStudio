@@ -22,6 +22,8 @@ export class TextField extends Field {
     const fieldContainer = super.createUi(container).querySelector('.form-field-container');
     this.el_ = createElement('input', 'form-field-text', {
       type: 'text',
+      id: this.getHtmlId(),
+      'aria-labelledby': this.baseEl_.querySelector(':scope > label')?.id,
       placeholder: this.params_.placeholder
     });
     this.el_.value = this.getValue();
