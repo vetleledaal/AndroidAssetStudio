@@ -48,6 +48,7 @@ body.page-home {
   .home-header {
     background-color: $colorPrimary;
     color: $colorWhiteSecondary;
+    box-sizing: border-box;
     font-size: 16px;
     line-height: 24px;
     margin-bottom: -$homeHeaderOverlap;
@@ -90,6 +91,7 @@ body.page-home {
 
   .home-generator-card {
     width: $homeCardWidth;
+    box-sizing: border-box;
     margin: 0 24px 24px 0;
     display: flex;
     flex-direction: column;
@@ -112,8 +114,19 @@ body.page-home {
 
     .generator-image {
       width: $homeCardWidth;
-      height: $homeCardWidth / 1.48;
-      color: $colorAccent;
+      height: math.div($homeCardWidth, 1.48);
+      color: $homeAccent;
+      overflow: hidden;
+      border-radius: 2px 2px 0 0;
+      background-color: material-color('grey', '100');
+
+      img,
+      svg {
+        display: block;
+        width: $homeCardWidth;
+        height: 200px;
+        color: $colorAccent;
+      }
     }
 
     .generator-title {

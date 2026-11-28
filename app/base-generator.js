@@ -16,7 +16,6 @@
 
 import * as studio from './studio';
 import './bg-color-suggester.js';
-import './image-url-picker.js';
 
 const DENSITIES = new Set(['xxxhdpi', 'xxhdpi', 'xhdpi', 'hdpi', 'mdpi']);
 const REGENERATE_DEBOUNCE_TIME = 200;
@@ -34,7 +33,6 @@ export class BaseGenerator {
     this.setupOutputSlots();
     this.setupForm();
     studio.Hash.bindFormToDocumentHash(this.form);
-    setTimeout(() => this.regenerate(), 0);
   }
 
   setupZipper() {
@@ -77,6 +75,22 @@ export class BaseGenerator {
         label: density
       });
     });
+    this.ensureGridOverlays_();
+  }
+
+  ensureGridOverlays_() {
+    if (!this.gridOverlaySvg) {
+      return;
+    }
+    document.querySelectorAll('.outputs-image-container')
+        .forEach(imageContainer => {
+          if (!imageContainer.querySelector('.outputs-image-overlay')) {
+            const overlay = document.createElement('div');
+            overlay.className = 'outputs-image-overlay';
+            overlay.innerHTML = this.gridOverlaySvg;
+            imageContainer.append(overlay);
+          }
+        });
   }
 
   get densities() {
@@ -84,10 +98,25 @@ export class BaseGenerator {
   }
 
   createImageOutputSlot_(params) {
+    const existingImage = params.container.querySelector(
+        `[data-id="out-icon-${params.id}"]`);
+    if (existingImage) {
+      const imageContainer = existingImage.parentElement;
+      if (this.gridOverlaySvg && !imageContainer.querySelector('.outputs-image-overlay')) {
+        const overlay = document.createElement('div');
+        overlay.className = 'outputs-image-overlay';
+        overlay.innerHTML = this.gridOverlaySvg;
+        imageContainer.append(overlay);
+      }
+      return existingImage.closest('.outputs-image-block') ||
+          imageContainer.parentElement;
+    }
+
     const imageContainer = document.createElement('div');
     imageContainer.className = 'outputs-image-container';
     const image = document.createElement('img');
     image.className = 'outputs-image';
+    image.alt = `${params.label} Android asset preview`;
     image.dataset.id = `out-icon-${params.id}`;
     imageContainer.append(image);
 
@@ -109,10 +138,10 @@ export class BaseGenerator {
   }
 
   setImageForSlot_(id, url) {
-    studio.Util.loadImageFromUri(url)
-        .then(img => {
-          document.querySelector(`[data-id="out-icon-${id}"]`).src = img.src;
-        });
+    const image = document.querySelector(`[data-id="out-icon-${id}"]`);
+    if (image) {
+      image.src = url;
+    }
   }
 
   setupForm() {

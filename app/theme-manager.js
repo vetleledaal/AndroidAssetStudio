@@ -105,6 +105,29 @@
 
   // Ensure buttons in DOM are connected
   function bindButtons() {
+    if (!document._assetStudioThemeClickBound) {
+      document._assetStudioThemeClickBound = true;
+      document.addEventListener('click', function(ev) {
+        var button = null;
+        var path = ev.composedPath ? ev.composedPath() : [];
+        for (var i = 0; i < path.length; i++) {
+          var element = path[i];
+          if (element && element.classList &&
+              element.classList.contains('page-header-theme-toggle')) {
+            button = element;
+            break;
+          }
+        }
+        if (!button && ev.target && ev.target.closest) {
+          button = ev.target.closest('.page-header-theme-toggle');
+        }
+        if (button) {
+          ev.preventDefault();
+          toggleTheme();
+        }
+      });
+    }
+
     // Inject button in .page-header-links if missing
     var headerLinks = document.querySelector('.page-header-links');
     if (headerLinks && !headerLinks.querySelector('.page-header-theme-toggle')) {
@@ -127,19 +150,6 @@
       wrap.appendChild(homeBtn);
       homeHeaderInner.parentElement.style.position = 'relative';
       homeHeaderInner.parentElement.appendChild(wrap);
-    }
-
-    var allBtns = document.querySelectorAll('.page-header-theme-toggle');
-    for (var j = 0; j < allBtns.length; j++) {
-      (function(b) {
-        if (!b._themeBound) {
-          b._themeBound = true;
-          b.addEventListener('click', function(ev) {
-            ev.preventDefault();
-            toggleTheme();
-          });
-        }
-      })(allBtns[j]);
     }
 
     applyTheme(getEffectiveTheme());

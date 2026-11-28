@@ -898,6 +898,10 @@ $formFieldSpacing: 24px;
   cursor: pointer;
   border-radius: 50%;
 
+  &[hidden] {
+    display: none;
+  }
+
   color: $colorBlackPrimary;
   transition:
       color .1s ease,
