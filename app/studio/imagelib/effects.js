@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-import tinycolor from 'tinycolor2';
-
 import {Drawing} from './drawing';
+import {colord} from 'colord';
 
 const OUTER_EFFECTS = new Set(['outer-shadow', 'cast-shadow']);
 const INNER_EFFECTS = new Set(['inner-shadow', 'score']);
@@ -55,9 +54,9 @@ export const Effects = {
           break;
 
         case 'outer-shadow':
-          let tColor = tinycolor(effect.color || '#000');
-          let alpha = tColor.getAlpha();
-          tColor.setAlpha(1);
+          let tColor = colord(effect.color || '#000');
+          let alpha = tColor.alpha();
+          let opaqueColor = tColor.alpha(1).toRgbString();
 
           if (supportsCanvasFilters_()) {
             tmpCtx.save();
@@ -65,7 +64,7 @@ export const Effects = {
             tmpCtx.filter = `blur(${effect.blur || 0}px)`;
             tmpCtx.drawImage(src.canvas || src, padLeft, padTop);
             tmpCtx.globalCompositeOperation = 'source-atop';
-            tmpCtx.fillStyle = tColor.toRgbString();
+            tmpCtx.fillStyle = opaqueColor;
             tmpCtx.fillRect(0, 0, paddedSize.w, paddedSize.h);
             tmpCtx.restore();
 
@@ -79,7 +78,7 @@ export const Effects = {
             dstCtx.globalAlpha = alpha;
             dstCtx.shadowOffsetX = paddedSize.w;
             dstCtx.shadowOffsetY = 0;
-            dstCtx.shadowColor = tColor.toRgbString();
+            dstCtx.shadowColor = opaqueColor;
             dstCtx.shadowBlur = canvasShadowBlurForRadius_(effect.blur || 0);
             dstCtx.drawImage(src.canvas || src,
                 (effect.translateX || 0) - paddedSize.w,

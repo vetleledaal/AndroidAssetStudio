@@ -45,7 +45,7 @@
     "react-color": "^2.18.1",
     "react-dom": "^16.13.1",
     "react": "^16.13.1",
-    "tinycolor2": "^1.4.2",
+    "colord": "^2.14.1",
     "webfontloader": "^1.6.28"
   }
 }

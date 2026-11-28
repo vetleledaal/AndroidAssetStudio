@@ -207,8 +207,7 @@ export class LauncherIconGenerator extends BaseGenerator {
           grad.addColorStop(1, window.assetStudioCustomGradient.c2);
           ctx.fillStyle = grad;
         } else {
-          values.backColor.setAlpha(1);
-          ctx.fillStyle = values.backColor.toRgbString();
+          ctx.fillStyle = values.backColor.alpha(1).toRgbString();
         }
         if (density == 'web') {
           if (values.backgroundShape == 'none') {
@@ -261,7 +260,7 @@ export class LauncherIconGenerator extends BaseGenerator {
       foregroundLayer.effects.push({effect: 'cast-shadow'});
     }
 
-    if (values.foreColor.getAlpha()) {
+    if (values.foreColor.alpha()) {
       foregroundLayer.effects.push({
         effect: 'fill-color',
         color: values.foreColor.toRgbString()

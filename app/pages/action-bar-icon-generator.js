@@ -14,10 +14,8 @@
  * limitations under the License.
  */
 
-import $ from 'jquery';
-import tinycolor from 'tinycolor2';
-
 import * as studio from '../studio';
+import {colord} from 'colord';
 
 import {BaseGenerator} from '../base-generator';
 
@@ -91,7 +89,7 @@ export class ActionBarIconGenerator extends BaseGenerator {
     });
     this.form.onChange(field => {
       let values = this.form.getValues();
-      $('.outputs-panel').attr('data-theme', values.theme);
+      document.querySelector('.outputs-panel').dataset.theme = values.theme;
       customColorField.setEnabled(values.theme == 'custom');
       this.regenerateDebounced_();
     });
@@ -122,19 +120,16 @@ export class ActionBarIconGenerator extends BaseGenerator {
 
       let color = values.color;
       if (values.theme == 'light') {
-        color = tinycolor('rgba(0, 0, 0, .54)');
+        color = colord('rgba(0, 0, 0, .54)');
       } else if (values.theme == 'dark') {
-        color = tinycolor('#fff');
+        color = colord('#fff');
       }
 
-      let alpha = color.getAlpha();
-      color.setAlpha(1);
+      let alpha = color.alpha();
 
       studio.Effects.fx([
-        {effect: 'fill-color', color: color.toRgbString(), opacity: alpha}
+        {effect: 'fill-color', color: color.alpha(1).toRgbString(), opacity: alpha}
       ], outCtx, tmpCtx, iconSize);
-
-      color.setAlpha(alpha);
 
       this.zipper.add({
         name: `res/drawable-${density}/${values.name}.png`,

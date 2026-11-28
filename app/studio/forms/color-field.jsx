@@ -15,7 +15,7 @@
  */
 
 import $ from 'jquery';
-import tinycolor from 'tinycolor2';
+import {colord} from 'colord';
 
 import React from 'react';
 import ReactDOM from 'react-dom';
@@ -119,14 +119,12 @@ export class ColorField extends Field {
   }
 
   getValue() {
-    return this.value_ || tinycolor(this.params_.defaultValue || '#000');
+    return this.value_ || colord(this.params_.defaultValue || '#000');
   }
 
   setValue(val, pauseUi) {
     let oldValue = this.value_;
-    this.value_ = (val.hasOwnProperty('_r'))
-        ? val
-        : tinycolor(val || this.params_.defaultValue || '#000');
+    this.value_ = colord(val || this.params_.defaultValue || '#000');
     if (!pauseUi) {
       this.pickerWidget.setState({ color: this.value_.toRgb() });
     }

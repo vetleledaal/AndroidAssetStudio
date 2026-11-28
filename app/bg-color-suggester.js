@@ -7,6 +7,8 @@
  * 4. Curated Linear Gradients (Directional canvas rendering)
  */
 
+import {colord} from 'colord';
+
 (function(global) {
   'use strict';
 
@@ -21,29 +23,8 @@
 
   function parseColorToRgb(str) {
     if (!str) return null;
-    str = String(str).trim();
-    if (str.indexOf('#') === 0) {
-      var hex = str.slice(1);
-      if (hex.length === 3) {
-        hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
-      }
-      if (hex.length >= 6) {
-        return {
-          r: parseInt(hex.substr(0, 2), 16),
-          g: parseInt(hex.substr(2, 2), 16),
-          b: parseInt(hex.substr(4, 2), 16)
-        };
-      }
-    }
-    var m = str.match(/rgba?\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
-    if (m) {
-      return {
-        r: parseInt(m[1], 10),
-        g: parseInt(m[2], 10),
-        b: parseInt(m[3], 10)
-      };
-    }
-    return null;
+    var color = colord(String(str));
+    return color.isValid() ? color.toRgb() : null;
   }
 
   // 8-Point Inward Diagonal & Cardinal Raycasting
@@ -597,7 +578,7 @@
     var backColorField = this.getFormField('backColor');
     if (!backColorField) return;
 
-    var currentHex = backColorField.getValue().toHexString().toLowerCase();
+    var currentHex = backColorField.getValue().toHex().toLowerCase();
     var isGradActive = window.assetStudioCustomGradient && window.assetStudioCustomGradient.active;
 
     this.clearActiveSwatch();

@@ -103,15 +103,11 @@ export class GenericIconGenerator extends BaseGenerator {
       }
 
       let color = values.color;
-      let alpha = color.getAlpha();
+      let alpha = color.alpha();
       if (alpha > 0) {
-        color.setAlpha(1);
-
         studio.Effects.fx([
-          {effect: 'fill-color', color: color.toRgbString(), opacity: alpha}
+          {effect: 'fill-color', color: color.alpha(1).toRgbString(), opacity: alpha}
         ], outCtx, tmpCtx, iconSize);
-
-        color.setAlpha(alpha);
       } else {
         outCtx.drawImage(tmpCtx.canvas, 0, 0);
       }
