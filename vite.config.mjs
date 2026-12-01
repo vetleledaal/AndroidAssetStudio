@@ -50,6 +50,18 @@ function prerenderPageShells() {
           '</title>\n'
           + '    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" />\n'
           + '    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />');
+      if (!html.includes('rel="icon"')) {
+        html = html.replace(
+            '</title>',
+            '</title>\n'
+            + '    <link href="./favicon.ico" rel="icon" sizes="32x32 48x48" />');
+      }
+      if (!html.includes('rel="apple-touch-icon"')) {
+        html = html.replace(
+            '</title>',
+            '</title>\n'
+            + '    <link href="./pwa-192.png" rel="apple-touch-icon" sizes="192x192" />');
+      }
       const match = html.match(/<body[^>]*data-generator="([^"]+)"/);
       if (!match) return html;
       const route = match[1];
@@ -85,10 +97,40 @@ export default defineConfig(({command}) => ({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
-      manifest: false,
+      manifest: {
+        name: 'Android Asset Studio',
+        short_name: 'Asset Studio',
+        description: 'Generate Android app icons and assets.',
+        id: './',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        background_color: '#ffffff',
+        theme_color: '#2979ff',
+        icons: [
+          {
+            src: './pwa-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: './pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: './pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
-        navigateFallback: 'index.html',
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        navigateFallback: null,
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
