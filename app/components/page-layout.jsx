@@ -54,7 +54,7 @@ function PageHeader({title}) {
           <i className="material-icons">brightness_4</i>
         </button>
         <a target="_blank" className="external-link"
-            href="https://github.com/as280093/AndroidAssetStudio">Source on GitHub</a>
+            href="https://github.com/vetleledaal/AndroidAssetStudio">Source on GitHub</a>
       </div>
     </header>
   );
