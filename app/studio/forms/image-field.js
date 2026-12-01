@@ -30,7 +30,6 @@ import {CLIPART_NAMES} from './image-field-clipart';
 import googleFontFamilies from '../google-fonts.json';
 
 const webFontLoads = new Map();
-const FAVICON_ENGINE_URL = 'https://asset-studio-favicons.pixelman.workers.dev';
 const FAVICON_CACHE_KEY = 'assetStudioFaviconCache_v1';
 const FAVICON_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 /**
@@ -756,26 +755,8 @@ export class ImageField extends Field {
       return;
     }
 
+    let origin = parsedUrl.origin;
     let hostname = parsedUrl.hostname;
-    let isDirectImage = /\.(png|jpe?g|svg|webp|ico|gif)(\?.*)?$/i.test(parsedUrl.pathname);
-
-    if (isDirectImage) {
-      this.renderImageLoadingState_(hostname);
-      let name = parsedUrl.pathname.split('/').pop() || 'Direct Image';
-      ImageField.processCandidateUrls([{ name, source: 'Direct URL', url: input }]).then(loadedImages => {
-        if (!loadedImages || loadedImages.length === 0) {
-          this.renderImageErrorState_(`Could not load image from ${hostname}.`);
-          return;
-        }
-        this.fetchedImages_ = loadedImages;
-        this.renderImageGrid_(loadedImages);
-        this.selectFetchedImage_(loadedImages[0]);
-      }).catch(err => {
-        this.renderImageErrorState_(err.message || 'Error loading image.');
-      });
-      return;
-    }
-
     let cacheKey = parsedUrl.origin + parsedUrl.pathname;
     let cached = ImageField.getCachedFavicons(cacheKey);
     if (cached && cached.length > 0) {
@@ -787,87 +768,87 @@ export class ImageField extends Field {
 
     this.renderImageLoadingState_(hostname);
 
-    try {
-      let engineUrl = `${FAVICON_ENGINE_URL}/?url=${encodeURIComponent(input)}`;
-      let res = await ImageField.fetchWithTimeout(engineUrl, {}, 12000);
-      if (res.ok) {
-        let data = await res.json();
-        if (data && Array.isArray(data.icons) && data.icons.length > 0) {
-          let loadedImages = await Promise.all(data.icons.map(async icon => {
-            let dataUri = icon.dataUri;
-            if (!dataUri && icon.proxyUrl) {
-              let fetched = await ImageField.fetchAsDataUri(icon.proxyUrl, true);
-              if (fetched) dataUri = fetched.dataUri;
-            }
-            if (!dataUri) return null;
+    let isDirectImage = /\.(png|jpe?g|svg|webp|ico|gif)(\?.*)?$/i.test(parsedUrl.pathname);
+    let candidateList = [];
+    let htmlFound = false;
 
-            let format = icon.format || 'PNG';
-            let isSvg = format === 'SVG' || dataUri.startsWith('data:image/svg+xml');
-            let width = icon.width || 0;
-            let height = icon.height || 0;
+    if (isDirectImage) {
+      let name = parsedUrl.pathname.split('/').pop() || 'Direct Image';
+      candidateList.push({ name, source: 'Direct URL', url: input });
+    } else {
+      let htmlText = await ImageField.fetchTextViaProxies(input);
+      if (htmlText) {
+        htmlFound = true;
+        let headIcons = ImageField.parseHtmlHead(htmlText, input);
+        let manifestItems = headIcons.filter(hi => hi.type === 'manifest');
+        let nonManifestItems = headIcons.filter(hi => hi.type !== 'manifest');
+        candidateList.push(...nonManifestItems);
 
-            if (!width || !height) {
-              try {
-                let img = await Util.loadImageFromUri(dataUri);
-                width = width || img.naturalWidth || 0;
-                height = height || img.naturalHeight || 0;
-              } catch (e) {}
-            }
-
-            if (!isSvg && (width < 16 || height < 16)) return null;
-
-            let aspectRatioStr = isSvg
-              ? (width && height ? `SVG · ${width}×${height}` : 'SVG · scalable')
-              : (icon.icoSizes ? `ICO · ${icon.icoSizes}` : `${format} · ${width}×${height}`);
-
-            let qualityScore = ImageField.computeQualityScore(width, height, isSvg);
-
-            return {
-              name: icon.source || 'Icon',
-              source: icon.source || 'Icon',
-              url: icon.url,
-              uri: dataUri,
-              isSvg,
-              format,
-              width,
-              height,
-              sizeBytes: icon.sizeBytes || 0,
-              sizeStr: ImageField.formatBytes(icon.sizeBytes || 0),
-              aspectRatioStr,
-              qualityScore
-            };
-          }));
-
-          loadedImages = loadedImages.filter(Boolean);
-          if (loadedImages.length > 0) {
-            loadedImages.sort((a, b) => b.qualityScore - a.qualityScore);
-            ImageField.setCachedFavicons(cacheKey, loadedImages);
-            this.fetchedImages_ = loadedImages;
-            this.renderImageGrid_(loadedImages);
-            this.selectFetchedImage_(loadedImages[0]);
-            return;
-          }
+        if (manifestItems.length > 0) {
+          let manifestResults = await Promise.all(
+            manifestItems.map(mi =>
+              ImageField.fetchTextViaProxies(mi.url).then(t => t ? ImageField.parseManifestJson(t, mi.url) : [])
+            )
+          );
+          manifestResults.forEach(r => candidateList.push(...r));
         }
       }
-    } catch (e) {}
 
-    // Fallback: Google Icons only (routed via Worker /proxy)
-    try {
-      let googleFallback = await ImageField.processCandidateUrls([{
-        name: 'Google Icons',
-        source: 'Google Icons',
-        url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=256`,
-        preferProxy: true
-      }]);
-      if (googleFallback && googleFallback.length > 0) {
-        this.fetchedImages_ = googleFallback;
-        this.renderImageGrid_(googleFallback);
-        this.selectFetchedImage_(googleFallback[0]);
+      // Always include root /favicon.ico (preferProxy avoids CORS console errors on cross-origin /favicon.ico)
+      candidateList.push({
+        name: '/favicon.ico',
+        source: '/favicon.ico',
+        url: `${origin}/favicon.ico`,
+        type: 'favicon-ico',
+        preferProxy: origin !== location.origin
+      });
+    }
+
+    // Deduplicate URLs and cap at 16 icons
+    let seenUrls = new Set();
+    let uniqueCandidates = [];
+    for (let c of candidateList) {
+      if (!c.url || seenUrls.has(c.url)) continue;
+      seenUrls.add(c.url);
+      uniqueCandidates.push(c);
+      if (uniqueCandidates.length >= 16) break;
+    }
+
+    ImageField.processCandidateUrls(uniqueCandidates).then(async loadedImages => {
+      // Only fall back to Google Icons if no declared icons were found (or HTML scraping failed)
+      if (!isDirectImage && (!loadedImages || loadedImages.length === 0 || !htmlFound)) {
+        let googleFallback = await ImageField.processCandidateUrls([{
+          name: 'Google Icons',
+          source: 'Google Icons',
+          url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=256`,
+          type: 'google-s2',
+          preferProxy: true
+        }]);
+        if (googleFallback && googleFallback.length > 0) {
+          let existingUris = new Set((loadedImages || []).map(i => i.uri));
+          googleFallback.forEach(g => {
+            if (!existingUris.has(g.uri)) {
+              loadedImages = (loadedImages || []).concat([g]);
+            }
+          });
+        }
+      }
+
+      if (!loadedImages || loadedImages.length === 0) {
+        this.renderImageErrorState_(`No icons or images could be retrieved from ${hostname}.`);
         return;
       }
-    } catch (e) {}
 
-    this.renderImageErrorState_(`No icons could be retrieved from ${hostname}.`);
+      // Sort by highest quality first
+      loadedImages.sort((a, b) => b.qualityScore - a.qualityScore);
+
+      ImageField.setCachedFavicons(cacheKey, loadedImages);
+      this.fetchedImages_ = loadedImages;
+      this.renderImageGrid_(loadedImages);
+      this.selectFetchedImage_(loadedImages[0]);
+    }).catch(err => {
+      this.renderImageErrorState_(err.message || 'Error processing images.');
+    });
   }
 
   loadGoogleWebFontsList_() {
@@ -1346,6 +1327,36 @@ ImageField.fetchWithTimeout = function(url, options = {}, timeoutMs = 3500) {
     });
 };
 
+ImageField.fetchTextViaProxies = async function(url) {
+  try {
+    let targetOrigin = new URL(url).origin;
+    if (targetOrigin === location.origin) {
+      let res = await ImageField.fetchWithTimeout(url, {}, 3000);
+      if (res.ok) {
+        let text = await res.text();
+        if (text && text.length > 20) return text;
+      }
+    }
+  } catch (e) {}
+
+  let proxies = [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
+  ];
+
+  for (let proxyUrl of proxies) {
+    try {
+      let res = await ImageField.fetchWithTimeout(proxyUrl, {}, 4500);
+      if (res.ok) {
+        let text = await res.text();
+        if (text && text.length > 20) return text;
+      }
+    } catch (e) {}
+  }
+
+  return null;
+};
+
 ImageField.formatBytes = function(bytes) {
   if (!bytes || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} B`;
@@ -1425,12 +1436,23 @@ ImageField.fetchAsDataUri = async function(url, preferProxy = false) {
     };
   }
 
-  let targetUrl = preferProxy
-    ? `${FAVICON_ENGINE_URL}/proxy?url=${encodeURIComponent(url)}`
-    : url;
+  if (!preferProxy) {
+    try {
+      let res = await ImageField.fetchWithTimeout(url, { mode: 'cors' }, 3000);
+      if (res.ok) {
+        let blob = await res.blob();
+        if (blob.size > 0 && blob.size !== 726) {
+          let dataUri = await ImageField.blobToDataUri(blob);
+          let format = ImageField.detectFormat(url, blob.type, dataUri);
+          return { dataUri, sizeBytes: blob.size, format };
+        }
+      }
+    } catch (e) {}
+  }
 
   try {
-    let res = await ImageField.fetchWithTimeout(targetUrl, { mode: 'cors' }, 4500);
+    let proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(url)}`;
+    let res = await ImageField.fetchWithTimeout(proxyUrl, {}, 3500);
     if (res.ok) {
       let blob = await res.blob();
       if (blob.size > 0 && blob.size !== 726) {
@@ -1440,21 +1462,6 @@ ImageField.fetchAsDataUri = async function(url, preferProxy = false) {
       }
     }
   } catch (e) {}
-
-  if (!preferProxy) {
-    try {
-      let proxyUrl = `${FAVICON_ENGINE_URL}/proxy?url=${encodeURIComponent(url)}`;
-      let res2 = await ImageField.fetchWithTimeout(proxyUrl, {}, 4500);
-      if (res2.ok) {
-        let blob2 = await res2.blob();
-        if (blob2.size > 0 && blob2.size !== 726) {
-          let dataUri = await ImageField.blobToDataUri(blob2);
-          let format = ImageField.detectFormat(url, blob2.type, dataUri);
-          return { dataUri, sizeBytes: blob2.size, format };
-        }
-      }
-    } catch (e) {}
-  }
 
   return null;
 };
