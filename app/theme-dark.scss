@@ -278,7 +278,7 @@ html[data-theme="dark"] {
     }
 
     .form-image-drop-hint {
-      color: rgba(255, 255, 255, 0.45);
+      color: rgba(255, 255, 255, 0.68);
       font-size: 11px;
       user-select: none;
     }
@@ -331,9 +331,8 @@ html[data-theme="dark"] {
       color: rgba(255, 255, 255, 0.7);
     }
 
-    .form-image-card-size,
-    .form-image-card-url {
-      color: rgba(255, 255, 255, 0.5);
+    .form-image-card-size {
+      color: #b0b8c4;
     }
 
     .form-image-card-badge {
@@ -341,16 +340,33 @@ html[data-theme="dark"] {
       background-color: rgba(144, 202, 249, 0.15);
     }
 
+    .form-image-card-source {
+      color: #f1f3f4 !important;
+    }
+
+    .form-image-card-meta-line {
+      color: #b8c0cc !important;
+    }
+
+    .form-image-card-url-row {
+      border-top-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .form-image-card-url-line {
+      color: #a3abb8 !important;
+    }
+
     .form-image-card-copy-btn {
-      color: rgba(255, 255, 255, 0.5);
+      background-color: transparent !important;
+      color: #b0b8c4 !important;
 
       &:hover {
-        background-color: rgba(255, 255, 255, 0.1);
-        color: #ffffff;
+        background-color: rgba(255, 255, 255, 0.1) !important;
+        color: #ffffff !important;
       }
 
       &.is-copied {
-        color: #81c784;
+        color: #81c784 !important;
       }
     }
   }
@@ -385,12 +401,12 @@ html[data-theme="dark"] {
   .form-image-footer {
     background-color: #242424;
     box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.72);
   }
 
   .form-image-bg-selector {
     .bg-selector-label {
-      color: rgba(255, 255, 255, 0.54);
+      color: rgba(255, 255, 255, 0.72);
     }
 
     .bg-swatch {
@@ -477,7 +493,7 @@ html[data-theme="dark"] {
 
     .home-header {
       background-color: #1e282d;
-      box-sizing: border-box;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 
       h1 {
         color: #eceff1;
@@ -490,21 +506,17 @@ html[data-theme="dark"] {
 
     .home-generator-card {
       background-color: #1e1e1e;
-      border: 0;
-      box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-        0 2px 6px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 
       &:hover,
       &:focus {
-        box-shadow:
-          inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-          0 6px 14px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+        border-color: rgba(255, 255, 255, 0.18);
       }
 
       .generator-image {
-        color: $homeAccent;
-        background-color: #252525;
+        color: #64b5f6;
 
         svg {
           background: #252525 !important;

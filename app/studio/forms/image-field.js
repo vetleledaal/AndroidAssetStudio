@@ -636,52 +636,48 @@ export class ImageField extends Field {
       }
 
       let thumb = createElement('div', 'form-image-card-thumb');
-      card.append(thumb);
 
       const image = createElement('img', '', {src: item.uri, alt: sourceLabel});
       thumb.append(image);
 
       if (this.viewMode_ === 'card') {
-        const infoEl = createElement('div', 'form-image-card-info');
-        card.append(infoEl);
+        const topSection = createElement('div', 'form-image-card-top');
+        card.append(topSection);
+        topSection.append(thumb);
 
-        const topRow = createElement('div', 'form-image-card-top-row');
-        infoEl.append(topRow);
+        const detailsEl = createElement('div', 'form-image-card-details');
+        topSection.append(detailsEl);
 
-        const name = createElement('div', 'form-image-card-name');
-        name.textContent = sourceLabel;
-        topRow.append(name);
+        const titleRow = createElement('div', 'form-image-card-title-row');
+        detailsEl.append(titleRow);
+
+        const source = createElement('span', 'form-image-card-source');
+        source.textContent = sourceLabel;
+        titleRow.append(source);
 
         if (index === 0) {
           const badge = createElement('span', 'form-image-card-badge');
           badge.textContent = 'Best';
-          topRow.append(badge);
+          titleRow.append(badge);
         }
 
-        const metaRow = createElement('div', 'form-image-card-meta-row');
-        infoEl.append(metaRow);
+        const metaParts = [item.aspectRatioStr, item.sizeStr].filter(Boolean);
+        const metaLine = createElement('div', 'form-image-card-meta-line');
+        metaLine.textContent = metaParts.join(' · ');
+        detailsEl.append(metaLine);
 
-        const ratio = createElement('span', 'form-image-card-ratio');
-        ratio.textContent = item.aspectRatioStr;
-        metaRow.append(ratio);
-
-        if (item.sizeStr) {
-          const size = createElement('span', 'form-image-card-size');
-          size.textContent = item.sizeStr;
-          metaRow.append(size);
-        }
-
-        if (shortUrl) {
+        if (urlText) {
           const urlRow = createElement('div', 'form-image-card-url-row');
-          infoEl.append(urlRow);
+          card.append(urlRow);
 
-          const url = createElement('span', 'form-image-card-url');
-          url.textContent = shortUrl;
-          urlRow.append(url);
+          const urlLine = createElement('div', 'form-image-card-url-line');
+          urlLine.textContent = urlText;
+          urlRow.append(urlLine);
 
           const copyButton = createElement('button', 'form-image-card-copy-btn', {
             type: 'button',
-            title: 'Copy URL'
+            title: 'Copy URL',
+            'aria-label': 'Copy icon URL'
           });
           copyButton.innerHTML = '<i class="material-icons">content_copy</i>';
           copyButton.addEventListener('click', ev => {
@@ -699,6 +695,7 @@ export class ImageField extends Field {
           urlRow.append(copyButton);
         }
       } else {
+        card.append(thumb);
         const name = createElement('div', 'form-image-card-name');
         name.textContent = shortLabel;
         card.append(name);

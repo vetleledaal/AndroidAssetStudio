@@ -392,7 +392,7 @@ $formFieldSpacing: 24px;
 
   .form-image-drop-hint {
     font-size: 11px;
-    color: $colorBlackTertiary;
+    color: #5f6368;
     user-select: none;
   }
 
@@ -440,6 +440,7 @@ $formFieldSpacing: 24px;
 .form-image-results-container {
   height: 290px;
   overflow-y: scroll;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   box-sizing: border-box;
   background-color: #fafafa;
@@ -461,93 +462,124 @@ $formFieldSpacing: 24px;
     padding: 10px;
 
     &.is-card-view {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 6px;
 
       .form-image-result-card {
-        flex-direction: row;
-        align-items: center;
-        gap: 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
         padding: 8px 10px;
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+
+        &.is-selected::after {
+          top: 6px;
+          right: 6px;
+        }
+
+        .form-image-card-top {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-width: 0;
+          padding-right: 24px;
+        }
 
         .form-image-card-thumb {
-          width: 44px;
-          height: 44px;
+          width: 40px;
+          height: 40px;
           margin-bottom: 0;
           flex-shrink: 0;
         }
 
-        .form-image-card-info {
+        .form-image-card-details {
           flex: 1;
           min-width: 0;
           display: flex;
           flex-direction: column;
-          gap: 3px;
+          gap: 2px;
         }
 
-        .form-image-card-top-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 6px;
-        }
-
-        .form-image-card-name {
-          text-align: left;
-          font-size: 11px;
-          font-weight: 600;
-        }
-
-        .form-image-card-meta-row {
+        .form-image-card-title-row {
           display: flex;
           align-items: center;
           gap: 6px;
+          min-width: 0;
         }
 
-        .form-image-card-ratio,
-        .form-image-card-size {
+        .form-image-card-source {
+          font-size: 12px;
+          font-weight: 500;
+          color: #202124;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .form-image-card-badge {
           margin-top: 0;
+          flex-shrink: 0;
+        }
+
+        .form-image-card-meta-line {
+          font-size: 11px;
+          font-family: 'Roboto Mono', monospace;
+          color: #5f6368;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
         .form-image-card-url-row {
           display: flex;
-          align-items: center;
-          gap: 4px;
+          align-items: flex-start;
+          gap: 6px;
           min-width: 0;
+          padding-top: 5px;
+          border-top: 1px solid rgba(0, 0, 0, 0.08);
         }
 
-        .form-image-card-url {
-          text-align: left;
-          margin-top: 0;
+        .form-image-card-url-line {
           flex: 1;
+          min-width: 0;
+          font-size: 10.5px;
+          font-family: 'Roboto Mono', monospace;
+          color: #5f6368;
+          line-height: 14px;
+          white-space: normal;
+          word-break: break-all;
+          overflow-wrap: anywhere;
         }
 
         .form-image-card-copy-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 20px;
-          height: 20px;
+          width: 24px;
+          height: 24px;
           border: 0;
-          border-radius: 3px;
+          border-radius: 4px;
           background: transparent;
-          color: $colorBlackTertiary;
+          color: #5f6368;
           cursor: pointer;
           padding: 0;
+          outline: 0;
           flex-shrink: 0;
           transition: background-color .15s ease, color .15s ease;
 
           i {
-            font-size: 13px;
+            font-size: 15px;
           }
 
           &:hover {
             background-color: rgba(0, 0, 0, 0.08);
-            color: $colorBlackPrimary;
+            color: #202124;
           }
 
           &.is-copied {
-            color: #2e7d32;
+            color: #1e7e34;
           }
         }
       }
@@ -655,7 +687,7 @@ $formFieldSpacing: 24px;
   .form-image-card-size {
     font-size: 10px;
     font-family: 'Roboto Mono', monospace;
-    color: $colorBlackTertiary;
+    color: #5f6368;
     margin-top: 2px;
     line-height: 12px;
   }
@@ -749,7 +781,7 @@ $formFieldSpacing: 24px;
   font-size: 11px;
   line-height: 14px;
   padding: 6px 10px;
-  color: $colorBlackTertiary;
+  color: #5f6368;
   box-shadow: 0 -1px 0 $thinBorderColor;
   background-color: #fff;
   display: flex;
@@ -765,7 +797,7 @@ $formFieldSpacing: 24px;
 .form-image-bg-selector {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 
   .bg-selector-label {
     font-size: 10px;
