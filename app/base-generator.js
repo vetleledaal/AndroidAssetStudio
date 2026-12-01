@@ -38,6 +38,10 @@ export class BaseGenerator {
   setupZipper() {
     this.zipper = studio.Zip.createDownloadifyZipButton(
         document.querySelector('#download-zip-button'));
+    if (this.supportsOptimizedPngDownload) {
+      this.optimizedZipper = studio.Zip.createOptimizedDownloadifyZipButton(
+          document.querySelector('#download-optimized-zip-button'));
+    }
   }
 
   setupOutputUi() {

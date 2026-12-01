@@ -1,0 +1,16 @@
+[package]
+name = "android_asset_studio_oxipng"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+oxipng = { version = "=10.2.1", default-features = false, features = ["freestanding", "zopfli"] }
+
+[profile.release]
+lto = true
+panic = "abort"
+strip = "symbols"

@@ -9,3 +9,5 @@ dist
 .publish
 *.sublime-workspace
 *~
+rust/oxipng-wasm/target/
+/app/public/wasm/*.wasm

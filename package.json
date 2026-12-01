@@ -17,6 +17,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "oxipng:build": "node scripts/build-oxipng-wasm.mjs",
     "fonts:update": "node scripts/update-google-fonts.mjs"
   },
   "private": true,

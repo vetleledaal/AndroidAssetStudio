@@ -79,10 +79,88 @@ function StandardGenerator({routeName}) {
         <label id="pixel-art-toggle-container" className="checkbox" hidden>
           <input id="pixel-art-toggle" type="checkbox" /> Pixel art
         </label>
-        <button id="download-zip-button" className="fab-button">
-          <i className="material-icons">file_download</i>
-          <span className="tooltip">Download ZIP</span>
-        </button>
+        <div className="download-actions">
+          <button id="download-zip-button" className="fab-button">
+            <i className="material-icons">file_download</i>
+            <span className="tooltip">Download ZIP</span>
+          </button>
+          {routeName === 'launcher' && (
+            <button id="download-optimized-zip-button"
+                className="fab-button optimized-download-button"
+                type="button"
+                aria-label="Download optimized ZIP">
+              <i className="material-icons optimized-download-mark"
+                  aria-hidden="true">compress</i>
+              <span className="tooltip">Download optimized ZIP</span>
+            </button>
+          )}
+        </div>
+        {routeName === 'launcher' && (
+          <div id="optimized-download-status"
+              className="optimized-download-status" hidden role="status"
+              aria-live="polite">
+            <div className="optimized-download-status-header">
+              <strong id="optimized-download-title">oxipng</strong>
+              <button id="optimized-download-status-close"
+                  type="button" aria-label="Close status">&times;</button>
+            </div>
+            <div className="optimized-download-status-body">
+              <div id="optimized-download-confirmation"
+                  className="optimized-download-confirmation" hidden>
+                <p id="optimized-download-confirmation-text">
+                  Download the optimized ZIP?
+                </p>
+                <div className="optimized-download-confirmation-actions">
+                  <button id="optimized-download-confirm-cancel"
+                      className="optimized-download-confirm-cancel"
+                      type="button">Close</button>
+                  <button id="optimized-download-confirm"
+                      className="optimized-download-confirm"
+                      type="button">Download</button>
+                </div>
+              </div>
+              <div className="optimized-download-progress">
+                <button id="optimized-download-ring"
+                    className="optimized-download-ring"
+                    style={{'--progress': '0%'}}
+                    type="button"
+                    disabled
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="5"
+                    aria-valuenow="0"
+                    data-ready="false">
+                  <span id="optimized-download-progress">0/5</span>
+                  <span className="optimized-download-ring-icon"
+                      aria-hidden="true">
+                    <i className="material-icons">file_download</i>
+                  </span>
+                </button>
+                <div className="optimized-download-progress-copy">
+                  <strong id="optimized-download-progress-title">Preparing</strong>
+                  <span id="optimized-download-estimate">0.0 s / --</span>
+                </div>
+              </div>
+              <div id="optimized-download-icon-rows"
+                  className="optimized-download-icon-rows"></div>
+              <div id="optimized-download-summary"
+                  className="optimized-download-summary">
+                <div>
+                  <span>Input</span>
+                  <strong id="optimized-download-input-size">--</strong>
+                </div>
+                <div>
+                  <span>Output</span>
+                  <strong id="optimized-download-output-size">--</strong>
+                </div>
+                <div className="optimized-download-saved-summary">
+                  <span>Saved</span>
+                  <strong id="optimized-download-saved-size">--</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="outputs-items">
           <div className="outputs-main">
             <div className="outputs-image-block">

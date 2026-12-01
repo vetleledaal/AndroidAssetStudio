@@ -56,6 +56,10 @@ const NO_SHAPE_EFFECT_OPTIONS = [
 
 
 export class LauncherIconGenerator extends BaseGenerator {
+  get supportsOptimizedPngDownload() {
+    return true;
+  }
+
   get densities() {
     return new Set(['xxxhdpi' /* must be first */, 'xxhdpi', 'xhdpi', 'hdpi', 'mdpi']);
   }
@@ -145,7 +149,9 @@ export class LauncherIconGenerator extends BaseGenerator {
     values.name = values.name || 'ic_launcher';
 
     this.zipper.clear();
+    this.optimizedZipper?.clear();
     this.zipper.setZipFilename(`${values.name}.zip`);
+    this.optimizedZipper?.setZipFilename(`${values.name}.zip`);
 
     let xxxhdpiCtx = null;
 
@@ -172,6 +178,10 @@ export class LauncherIconGenerator extends BaseGenerator {
       }
 
       this.zipper.add({
+        name: `mipmap-${density}/${values.name}.png`,
+        canvas: ctx.canvas
+      });
+      this.optimizedZipper?.add({
         name: `mipmap-${density}/${values.name}.png`,
         canvas: ctx.canvas
       });

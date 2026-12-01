@@ -1,13 +1,38 @@
 import path from 'node:path';
 import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
 import preact from '@preact/preset-vite';
 import {createServer as createViteServer, defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 import {renderToString} from 'preact-render-to-string';
 import {h} from 'preact';
+import {readOxipngConfig} from './scripts/oxipng-config.mjs';
 
 const appRoot = path.resolve('app');
 const outputRoot = path.resolve('dist');
+const oxipngConfig = readOxipngConfig();
+const oxipngVirtualId = 'virtual:oxipng-config';
+const oxipngVirtualResolvedId = '\0' + oxipngVirtualId;
+
+function oxipngConfigModule() {
+  return {
+    name: 'oxipng-config-module',
+    resolveId(id) {
+      if (id === oxipngVirtualId) {
+        return oxipngVirtualResolvedId;
+      }
+    },
+    load(id) {
+      if (id === oxipngVirtualResolvedId) {
+        return [
+          `export const OXIPNG_VERSION = ${JSON.stringify(oxipngConfig.version)};`,
+          `export const OXIPNG_WASM_URL = ${JSON.stringify(oxipngConfig.wasmUrl)};`,
+          `export const OXIPNG_WASM_FILENAME = ${JSON.stringify(oxipngConfig.wasmFilename)};`,
+        ].join('\n');
+      }
+    },
+  };
+}
 
 function inlineGeneratorThumbs() {
   return {
@@ -30,7 +55,7 @@ function prerenderPageShells() {
       prerenderServer = await createViteServer({
         configFile: false,
         root: appRoot,
-        plugins: [preact()],
+        plugins: [preact(), oxipngConfigModule()],
         server: {middlewareMode: true, hmr: false},
         appType: 'custom',
       });
@@ -72,6 +97,12 @@ function prerenderPageShells() {
       const details = routeDetails[route];
       const shell = renderToString(
           h(PageLayoutShell, {routeName: route}));
+      if (route === 'launcher') {
+        html = html.replace(
+            '</head>',
+            `    <link rel="preload" href="${oxipngConfig.wasmUrl}" as="fetch" type="application/wasm" crossorigin />\n`
+            + '  </head>');
+      }
       return html
           .replace('<body data-generator="' + route + '">', `<body data-generator="${route}" class="${details.bodyClass}">`)
           .replace('<div id="app"></div>', `<div id="app">${shell}</div>`);
@@ -87,11 +118,31 @@ function prerenderPageShells() {
   };
 }
 
+function ensureOxipngWasm() {
+  let ensured = false;
+  return {
+    name: 'ensure-oxipng-wasm',
+    buildStart() {
+      if (ensured) return;
+      ensured = true;
+      const result = spawnSync(
+          process.execPath,
+          ['scripts/build-oxipng-wasm.mjs'],
+          {cwd: process.cwd(), stdio: 'inherit'});
+      if (result.status !== 0) {
+        throw new Error('Could not prepare the oxipng WASM binary');
+      }
+    },
+  };
+}
+
 export default defineConfig(({command}) => ({
   base: './',
   root: appRoot,
   plugins: [
     preact(),
+    oxipngConfigModule(),
+    ensureOxipngWasm(),
     inlineGeneratorThumbs(),
     prerenderPageShells(),
     VitePWA({
@@ -129,7 +180,7 @@ export default defineConfig(({command}) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         skipWaiting: true,
@@ -154,6 +205,22 @@ export default defineConfig(({command}) => ({
               cacheName: 'google-fonts',
               expiration: {
                 maxEntries: 20,
+                purgeOnQuotaError: true,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: ({url}) =>
+                url.pathname.endsWith(
+                    oxipngConfig.wasmUrl.replace('./', '/')),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'oxipng-wasm',
+              expiration: {
+                maxEntries: 1,
                 purgeOnQuotaError: true,
               },
               cacheableResponse: {
